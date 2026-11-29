@@ -46,6 +46,12 @@ def sidebar(request):
                         "permission": "view_employeemodel",
                     },
                     {
+                        "label": "mou_list",
+                        "url_name": "mou_list",
+                        "icon": "ti ti-file-import",
+                        "permission": "view_employeemodel",
+                    },
+                    {
                         "label": "worker_requests",
                         "url_name": "employee_request_list",
                         "icon": "ti ti-message-report",

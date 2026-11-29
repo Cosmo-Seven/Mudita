@@ -2,6 +2,7 @@
 {% load translate %}
 {% load static %}
 {% load permissions %}
+{% load dict_extras %}
 {% block title %}{% translate 'employees' request.session.language %}{% endblock %}
 {% block body %}
 <div class="page-wrapper">
@@ -244,13 +245,21 @@
                     </div>
                     <div class="emp-card-sub">
                         {{ employee.title_th }} {{ employee.name_th }}{% if employee.job_position %} · {{ employee.job_position }}{% endif %}
-                        {% if employee.work_permit_type %}
-                        · <a href="{% url 'workflow_dashboard' 'employer_entry_change' %}?search={{ employee.full_name_en|urlencode }}"
-                            class="text-warning text-decoration-none" hx-boost="false">
-                            <i class="ti ti-settings"></i> {% translate 'processing' request.session.language %}
-                        </a>
-                        {% endif %}
                     </div>
+                    {% with emp_workflows=employee_workflow_map|get_item:employee.id %}
+                    {% if emp_workflows %}
+                    <div class="emp-card-workflows">
+                        {% for wf in emp_workflows %}
+                        <a href="{% url 'workflow_dashboard' wf.code %}?search={{ employee.full_name_en|urlencode }}"
+                           class="emp-wf-badge emp-wf-status-{{ wf.status }}" hx-boost="false"
+                           title="{{ wf.name }}">
+                            <i class="{{ wf.icon }}"></i>
+                            {% translate 'processing' request.session.language %}: {{ wf.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% endwith %}
                     <div class="emp-card-facts">
                         <span class="emp-fact"><b>{% translate 'employer' request.session.language %}</b>
                             {% if employee.employer %}<a href="{% url 'employer_detail' employee.employer.id %}">{{ employee.employer.name_en }}</a>{% else %}-{% endif %}
@@ -280,6 +289,24 @@
                         onclick="openEmployeePreview('{{ employee.id }}')"><i class="ti ti-eye"></i></a>
                     <a href="{% url 'employee_update' employee.id %}"
                         title="{% translate 'edit' request.session.language %}"><i class="ti ti-edit"></i></a>
+                    <div class="dropdown emp-workflow-dropdown">
+                        <a href="javascript:void(0);" class="emp-workflow-toggle" title="{% translate 'workflow_actions' request.session.language %}"
+                            data-bs-toggle="dropdown" aria-expanded="false"><i class="ti ti-git-branch"></i></a>
+                        <ul class="dropdown-menu dropdown-menu-end emp-wf-menu">
+                            <li><h6 class="dropdown-header">{% translate 'workflow_actions' request.session.language %}</h6></li>
+                            {% for wt in workflow_types %}
+                            <li>
+                                <form method="post" action="{% url 'employee_workflow_quick_enroll' wt.code employee.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ querystring }}">
+                                    <button type="submit" class="dropdown-item">
+                                        <i class="{{ wt.icon }} me-2"></i>{{ wt.name }}
+                                    </button>
+                                </form>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
                     <a href="javascript:void(0);" class="danger" title="{% translate 'delete' request.session.language %}"
                         data-bs-toggle="modal" data-bs-target="#deleteModal_{{ employee.id }}"><i class="ti ti-trash"></i></a>
                 </div>
@@ -477,6 +504,32 @@
     .emp-card-sub {
         font-size: 11.5px; color: #98a2b3; margin-top: 2px;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .emp-card-workflows {
+        display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+    }
+    .emp-wf-badge {
+        display: inline-flex; align-items: center; gap: 5px;
+        font-size: 11px; font-weight: 600;
+        padding: 3px 10px; border-radius: 999px;
+        text-decoration: none; white-space: nowrap;
+        border: 1px solid transparent;
+        transition: opacity .15s ease, transform .15s ease;
+    }
+    .emp-wf-badge:hover { opacity: .85; transform: translateY(-1px); text-decoration: none; }
+    .emp-wf-badge i { font-size: 12px; }
+    .emp-wf-status-in_progress {
+        background: #fff7e6; color: #b45309; border-color: #f59e0b;
+    }
+    .emp-wf-status-finished {
+        background: #dcfce7; color: #15803d; border-color: #16a34a;
+    }
+    .emp-wf-status-cancelled {
+        background: #f1f5f9; color: #64748b; border-color: #cbd5e1;
+        text-decoration: line-through;
+    }
+    .emp-wf-no-mou {
+        background: #fef2f2; color: #b91c1c; border-color: #f87171;
     }
     .emp-card-facts {
         display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px;

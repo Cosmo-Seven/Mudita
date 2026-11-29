@@ -340,6 +340,16 @@ urlpatterns = (
             name="red_passport_history",
         ),
         path(
+            "dashboard/mou/list/",
+            employee_views.mou_list,
+            name="mou_list",
+        ),
+        path(
+            "dashboard/mou/bulk-enroll/",
+            employee_views.mou_bulk_enroll,
+            name="mou_bulk_enroll",
+        ),
+        path(
             "dashboard/employee/create/",
             employee_views.employee_create,
             name="employee_create",
@@ -482,6 +492,11 @@ urlpatterns = (
             "dashboard/workflow/<str:workflow_type_code>/employee/add/submit/",
             workflow_views.workflow_add_employee,
             name="workflow_add_employee",
+        ),
+        path(
+            "dashboard/workflow/<str:workflow_type_code>/employee/<uuid:employee_id>/quick-enroll/",
+            workflow_views.employee_workflow_quick_enroll,
+            name="employee_workflow_quick_enroll",
         ),
 
         path(

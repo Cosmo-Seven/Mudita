@@ -28,11 +28,15 @@ from core.models import (
     Employee90DayReportModel,
     EmployeePakanModel,
     EmployeeRedPassportModel,
+    WorkflowTypeModel,
+    EmployeeWorkflowModel,
     UserModel,
 )
 from django.core.paginator import Paginator
 from django.core.cache import cache
 from django.utils.dateparse import parse_date
+from django.views.decorators.http import require_POST
+from views.dashboard.workflow_job_views import ensure_default_workflow_types
 
 
 def _worker_account_input(request, employee=None):
@@ -347,6 +351,40 @@ def employee_list(request):
     paginator = Paginator(employees, per_page)
     page_obj = paginator.get_page(request.GET.get("page", 1))
 
+    # ===== Workflow status badges for card view =====
+    # For each employee on the current page, collect which workflows they are
+    # enrolled in so the card can show clickable "Processing" badges that link
+    # to the matching workflow dashboard (filtered to that employee).
+    ensure_default_workflow_types()
+    all_workflow_types = WorkflowTypeModel.objects.filter(
+        is_deleted=False
+    ).order_by("order", "name")
+
+    page_employee_ids = [emp.id for emp in page_obj.object_list]
+    employee_workflow_map = {}
+    if page_employee_ids:
+        wf_rows = (
+            EmployeeWorkflowModel.objects.filter(
+                employee_id__in=page_employee_ids,
+                is_deleted=False,
+            )
+            .select_related("workflow_type")
+            .values_list(
+                "employee_id",
+                "workflow_type__code",
+                "workflow_type__name",
+                "workflow_type__icon",
+                "status",
+            )
+        )
+        for emp_id, wf_code, wf_name, wf_icon, wf_status in wf_rows:
+            employee_workflow_map.setdefault(emp_id, []).append({
+                "code": wf_code,
+                "name": wf_name,
+                "icon": wf_icon,
+                "status": wf_status,
+            })
+
     current = page_obj.number
     total_pages = paginator.num_pages
     if total_pages <= 5:
@@ -392,6 +430,8 @@ def employee_list(request):
             for parameter in expiry_date_filters
         },
         "querystring": request.GET.urlencode(),
+        "workflow_types": all_workflow_types,
+        "employee_workflow_map": employee_workflow_map,
     }
 
     context["provinces"] = cache.get_or_set(
@@ -743,6 +783,146 @@ def red_passport_history(request, pk):
         "records": records,
     }
     return render(request, "dashboard/red_passport_history.html", context)
+
+
+# ========================
+# MOU List & Bulk Enroll
+# ========================
+def _mou_workflow_type():
+    """MOU Import workflow type ကို ရယူသည် (default types များရှိပြီးသား ဖြစ်စေရန်)."""
+    from views.dashboard.workflow_job_views import ensure_default_workflow_types
+
+    ensure_default_workflow_types()
+    return WorkflowTypeModel.objects.filter(code="mou_import", is_deleted=False).first()
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def mou_list(request):
+    mou_type = _mou_workflow_type()
+
+    employees = (
+        EmployeeModel.objects.filter(is_deleted=False)
+        .select_related("employer", "nationality")
+    )
+
+    search = request.GET.get("search", "")
+    mou_status = request.GET.get("mou_status", "none")   # none/has/"" (all)
+    employer_id = request.GET.get("employer", "")
+    if employer_id:
+        try:
+            employer_id = UUID(employer_id)
+        except ValueError:
+            messages.error(request, "Select a valid employer.")
+            employer_id = ""
+
+    if search:
+        employees = employees.filter(
+            models.Q(full_name_en__icontains=search)
+            | models.Q(name_th__icontains=search)
+            | models.Q(employee_number__icontains=search)
+            | models.Q(passport_number__icontains=search)
+            | models.Q(employer__name_en__icontains=search)
+        )
+    if employer_id:
+        employees = employees.filter(employer_id=employer_id)
+
+    if mou_type:
+        mou_workflows = EmployeeWorkflowModel.objects.filter(
+            employee=models.OuterRef("pk"),
+            workflow_type=mou_type,
+            is_deleted=False,
+        )
+        employees = employees.annotate(has_mou=models.Exists(mou_workflows))
+    else:
+        employees = employees.annotate(
+            has_mou=models.Value(False, output_field=models.BooleanField())
+        )
+
+    if mou_status == "has":
+        employees = employees.filter(has_mou=True)
+    elif mou_status == "none":
+        employees = employees.filter(has_mou=False)
+
+    employees = employees.order_by("-created_at")
+
+    per_page = int(request.GET.get("per_page", 25))
+    paginator = Paginator(employees, per_page)
+    page_obj = paginator.get_page(request.GET.get("page", 1))
+
+    current = page_obj.number
+    total_pages = paginator.num_pages
+    if total_pages <= 5:
+        page_range = range(1, total_pages + 1)
+    elif current <= 3:
+        page_range = [1, 2, 3, 4, "...", total_pages]
+    elif current >= total_pages - 2:
+        page_range = [1, "...", total_pages - 3, total_pages - 2, total_pages - 1, total_pages]
+    else:
+        page_range = [1, "...", current - 1, current, current + 1, "...", total_pages]
+
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+
+    context = {
+        "employees": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "page_range": page_range,
+        "page_query": query_params.urlencode(),
+        "total_count": paginator.count,
+        "search": search,
+        "mou_status": mou_status,
+        "mou_type": mou_type,
+        "employers": EmployerModel.objects.filter(is_deleted=False).order_by("name_en"),
+        "querystring": request.GET.urlencode(),
+    }
+    return render(request, "dashboard/mou_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("add_employeeworkflowmodel")
+@require_POST
+def mou_bulk_enroll(request):
+    """MOU page ပေါ်မှာ ရွေးထားသော အလုပ်သမားများကို MOU Import workflow ထဲ bulk enroll ပြုလုပ်သည်."""
+    mou_type = _mou_workflow_type()
+    if not mou_type:
+        messages.error(request, "MOU workflow type is not available.")
+        return redirect("mou_list")
+
+    employee_ids = request.POST.getlist("employee_ids")
+    if not employee_ids:
+        messages.error(request, "Choose at least one worker.")
+        return redirect("mou_list")
+
+    already_enrolled = EmployeeWorkflowModel.objects.filter(
+        workflow_type=mou_type,
+        is_deleted=False,
+    ).values_list("employee_id", flat=True)
+
+    eligible = EmployeeModel.objects.filter(
+        id__in=employee_ids,
+        is_deleted=False,
+    ).exclude(id__in=already_enrolled)
+
+    added = 0
+    with transaction.atomic():
+        for employee in eligible:
+            _, created = EmployeeWorkflowModel.get_or_start(
+                employee, mou_type, user=request.user,
+            )
+            if created:
+                added += 1
+
+    if added:
+        messages.success(request, f"{added} worker(s) added to MOU.")
+    else:
+        messages.info(request, "No new worker was added to MOU.")
+
+    next_query = request.POST.get("next", "")
+    if next_query:
+        return redirect(f"{reverse('mou_list')}?{next_query}")
+    return redirect("mou_list")
 
 
 # ========================

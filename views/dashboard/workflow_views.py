@@ -1,4 +1,6 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib import messages
+from django.urls import reverse
 from django.db import models
 from django.db.models import Count, Q
 from django import forms
@@ -311,6 +313,28 @@ def workflow_add_employee(request, workflow_type_code):
     if added:
         response["HX-Trigger"] = "workflowEmployeesAdded"
     return response
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("add_employeeworkflowmodel")
+@require_POST
+def employee_workflow_quick_enroll(request, employee_id, workflow_type_code):
+    """Employee card/table ပေါ်က workflow action button ကနေ တစ်ယောက်ချင်းစီ
+    workflow ထဲ ချက်ချင်း enroll ပြုလုပ်သည် (modal မဖွင့်ဘဲ)."""
+    employee = get_object_or_404(EmployeeModel, id=employee_id, is_deleted=False)
+    ensure_default_workflow_types()
+    workflow_type = get_object_or_404(WorkflowTypeModel, code=workflow_type_code, is_deleted=False)
+
+    _, created = EmployeeWorkflowModel.get_or_start(
+        employee, workflow_type, user=request.user,
+    )
+    if created:
+        messages.success(request, f"{employee.full_name_en} added to {workflow_type.name}.")
+    else:
+        messages.info(request, f"{employee.full_name_en} is already in {workflow_type.name}.")
+
+    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or reverse("employee_list")
+    return redirect(next_url)
 
 
 @custom_login_required("dashboard_login")

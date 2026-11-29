@@ -7,6 +7,11 @@ def get_item(dictionary, key):
     return dictionary.get(key)
 
 @register.filter
+def has_workflow(workflows, code):
+    """Check whether an employee's workflow list contains a given workflow code."""
+    return any(wf.get("code") == code for wf in (workflows or []))
+
+@register.filter
 def stage_done(stage_logs, stage_id):
     return any(log.stage_id == stage_id for log in stage_logs)
 

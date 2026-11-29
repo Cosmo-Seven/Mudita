@@ -87,6 +87,15 @@ DEFAULT_WORKFLOW_TYPES = (
         "order": 6,
         "stages": ("Collect renewal docs", "Review", "Completed"),
     },
+    {
+        "code": "social_security",
+        "name": "Social Security",
+        "group": "employer_notification",
+        "icon": "ti ti-shield-filled",
+        "subtitle": "Social security registration workflow",
+        "order": 7,
+        "stages": ("Collect documents", "Review", "Completed"),
+    },
 )
 
 
