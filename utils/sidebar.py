@@ -34,6 +34,18 @@ def sidebar(request):
                         "permission": "view_employeemodel",
                     },
                     {
+                        "label": "pakan_list",
+                        "url_name": "pakan_list",
+                        "icon": "ti ti-shield-check",
+                        "permission": "view_employeemodel",
+                    },
+                    {
+                        "label": "red_passport_list",
+                        "url_name": "red_passport_list",
+                        "icon": "ti ti-id-badge-2",
+                        "permission": "view_employeemodel",
+                    },
+                    {
                         "label": "worker_requests",
                         "url_name": "employee_request_list",
                         "icon": "ti ti-message-report",

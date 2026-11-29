@@ -320,6 +320,26 @@ urlpatterns = (
             name="termination_list",
         ),
         path(
+            "dashboard/pakan/list/",
+            employee_views.pakan_list,
+            name="pakan_list",
+        ),
+        path(
+            "dashboard/pakan/history/<uuid:pk>/",
+            employee_views.pakan_history,
+            name="pakan_history",
+        ),
+        path(
+            "dashboard/red-passport/list/",
+            employee_views.red_passport_list,
+            name="red_passport_list",
+        ),
+        path(
+            "dashboard/red-passport/history/<uuid:pk>/",
+            employee_views.red_passport_history,
+            name="red_passport_history",
+        ),
+        path(
             "dashboard/employee/create/",
             employee_views.employee_create,
             name="employee_create",

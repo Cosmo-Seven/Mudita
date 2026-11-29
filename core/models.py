@@ -16,6 +16,8 @@ from models.employee_models import (
     NationalityModel,
     EmployeeModel,
     Employee90DayReportModel,
+    EmployeePakanModel,
+    EmployeeRedPassportModel,
 )
 from models.group_models import GroupModel, TeamModel
 

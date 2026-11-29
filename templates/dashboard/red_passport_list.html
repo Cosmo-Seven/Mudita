@@ -1,0 +1,151 @@
+{% extends 'dashboard/layouts/base.html' %}
+{% load translate %}
+{% load static %}
+{% block title %}{% translate 'red_passport_list' request.session.language %}{% endblock %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content">
+        <div class="page-header">
+            <div class="page-title">
+                <h4 class="fw-bold">{% translate 'red_passport_list' request.session.language %} (Total: {{ total_count }})</h4>
+                <h6>{% translate 'red_passport_list_hint' request.session.language %}</h6>
+            </div>
+        </div>
+
+        <form method="get" action="{% url 'red_passport_list' %}" class="card mb-3">
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-lg-4">
+                        <input type="text" name="search" value="{{ search }}" class="form-control"
+                            placeholder="{% translate 'search' request.session.language %}...">
+                    </div>
+                    <div class="col-lg-3">
+                        <select class="select" name="employer">
+                            <option value="">{% translate 'all_employers' request.session.language %}</option>
+                            {% for employer in employers %}
+                            <option value="{{ employer.id }}" {% if request.GET.employer == employer.id|stringformat:"s" %}selected{% endif %}>
+                                {{ employer.name_en }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-lg-3">
+                        <select class="select" name="rp_status">
+                            <option value="">{% translate 'all_status' request.session.language %}</option>
+                            <option value="valid" {% if rp_status == 'valid' %}selected{% endif %}>{% translate 'valid' request.session.language %}</option>
+                            <option value="expiring_soon" {% if rp_status == 'expiring_soon' %}selected{% endif %}>{% translate 'expiring_soon' request.session.language %}</option>
+                            <option value="expired" {% if rp_status == 'expired' %}selected{% endif %}>{% translate 'expired' request.session.language %}</option>
+                            <option value="none" {% if rp_status == 'none' %}selected{% endif %}>{% translate 'red_passport_missing' request.session.language %}</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100">{% translate 'filter' request.session.language %}</button>
+                        <a href="{% url 'red_passport_list' %}" class="btn btn-secondary">{% translate 'clear' request.session.language %}</a>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table pakan-table">
+                        <thead>
+                            <tr>
+                                <th>{% translate 'employee' request.session.language %}</th>
+                                <th>{% translate 'employee_number' request.session.language %}</th>
+                                <th>{% translate 'employer' request.session.language %}</th>
+                                <th>{% translate 'old_passport_expiry_date' request.session.language %}</th>
+                                <th>{% translate 'new_passport_number' request.session.language %}</th>
+                                <th>{% translate 'new_passport_expiry_date' request.session.language %}</th>
+                                <th>{% translate 'status' request.session.language %}</th>
+                                <th class="text-end">{% translate 'action' request.session.language %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for employee in employees %}
+                            <tr>
+                                <td>
+                                    <div class="pakan-user">
+                                        <img src="{% if employee.photo %}{{ employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                                            alt="{{ employee.full_name_en }}">
+                                        <div>
+                                            <span class="pakan-name">{{ employee.prefix_en }} {{ employee.full_name_en }}</span>
+                                            <span class="pakan-sub">{{ employee.title_th }} {{ employee.name_th }}</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ employee.employee_number|default:"-" }}</td>
+                                <td>
+                                    {% if employee.employer %}
+                                    <a href="{% url 'employer_detail' employee.employer.id %}">{{ employee.employer.name_en }}</a>
+                                    {% else %}<span class="text-muted">-</span>{% endif %}
+                                </td>
+                                <td>{{ employee.passport_expiry_date|date:"d M Y"|default:"-" }}</td>
+                                <td>{{ employee.new_passport_number|default:"-" }}</td>
+                                <td>{{ employee.new_passport_expiry_date|date:"d M Y"|default:"-" }}</td>
+                                <td>
+                                    {% if not employee.new_passport_number %}
+                                    <span class="badge bg-secondary">{% translate 'red_passport_missing' request.session.language %}</span>
+                                    {% elif employee.new_passport_status == 'expired' %}
+                                    <span class="badge bg-danger">{% translate 'expired' request.session.language %}</span>
+                                    {% elif employee.new_passport_status == 'expiring_soon' %}
+                                    <span class="badge bg-warning">{% translate 'expiring_soon' request.session.language %}</span>
+                                    {% elif employee.new_passport_status == 'valid' %}
+                                    <span class="badge bg-success">{% translate 'valid' request.session.language %}</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'red_passport_history' employee.id %}" class="btn btn-sm btn-outline-primary me-1"
+                                        title="{% translate 'history' request.session.language %}">
+                                        <i class="ti ti-history"></i> {% translate 'history' request.session.language %}
+                                    </a>
+                                    <a href="{% url 'employee_update' employee.id %}" title="{% translate 'edit' request.session.language %}">
+                                        <i class="ti ti-edit"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">
+                                    {% translate 'no_data_found' request.session.language %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-3">
+            {% include 'dashboard/components/pagination.html' %}
+        </div>
+    </div>
+    {% include 'dashboard/layouts/footer.html' %}
+</div>
+
+<style>
+    .pakan-table { font-size: 13px; margin: 0; }
+    .pakan-table thead th {
+        background: #f7f8fa; color: #6b7280; font-weight: 600; font-size: 11px;
+        letter-spacing: .04em; text-transform: uppercase; padding: 10px 12px;
+        border-bottom: 1px solid #eceef2; white-space: nowrap;
+    }
+    .pakan-table tbody td {
+        padding: 8px 12px; vertical-align: middle;
+        border-bottom: 1px solid #f1f2f5; color: #2f2a22;
+    }
+    .pakan-table tbody tr:hover td { background: #fffaf0; }
+    .pakan-table tbody tr:last-child td { border-bottom: 0; }
+    .pakan-user { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+    .pakan-user img {
+        width: 34px; height: 34px; border-radius: 8px; object-fit: cover;
+        border: 1px solid #eceef2; flex: 0 0 auto; background: #fff;
+    }
+    .pakan-name { font-weight: 600; color: #1f2937; }
+    .pakan-sub { display: block; font-size: 11px; color: #98a2b3; }
+</style>
+{% endblock %}

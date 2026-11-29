@@ -95,6 +95,7 @@ class EmployeeModel(BaseModel):
     work_permit_type = models.CharField(max_length=100, null=True, blank=True)
     ra_number = models.CharField(max_length=50, null=True, blank=True)
     pakan_number = models.CharField(max_length=50, null=True, blank=True)
+    pakan_expiry_date = models.DateField(null=True, blank=True)
     application_number = models.CharField(max_length=50, null=True, blank=True)
     identification_number = models.CharField(max_length=50, null=True, blank=True)
     tax_id_number = models.CharField(max_length=50, null=True, blank=True)
@@ -164,6 +165,18 @@ class EmployeeModel(BaseModel):
         return self._expiry_status(self.work_permit_expiry_date)
 
     @property
+    def pakan_status(self):
+        return self._expiry_status(self.pakan_expiry_date)
+
+    @property
+    def new_passport_status(self):
+        return self._expiry_status(self.new_passport_expiry_date)
+
+    @property
+    def has_exchanged_red_passport(self):
+        return bool(self.new_passport_number)
+
+    @property
     def has_bank_account(self):
         return bool(self.bank_name and self.bank_account_number)
 
@@ -199,3 +212,49 @@ class Employee90DayReportModel(BaseModel):
         ordering = ["-report_date"]
         verbose_name = "90-Day Report"
         verbose_name_plural = "90-Day Reports"
+
+
+class EmployeePakanModel(BaseModel):
+    """အလုပ်သမား တစ်ဦးချင်း၏ အာမခံ (Pakan) သက်တမ်းတိုး မှတ်တမ်း (အကန့်အသတ်မရှိ)."""
+
+    employee = models.ForeignKey(
+        EmployeeModel,
+        on_delete=models.CASCADE,
+        related_name="pakan_records",
+    )
+    renew_date = models.DateField()
+    expiry_date = models.DateField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.employee.full_name_en} - {self.renew_date}"
+
+    class Meta:
+        app_label = "core"
+        db_table = "employee_pakan_records"
+        ordering = ["-renew_date"]
+        verbose_name = "Pakan Renewal"
+        verbose_name_plural = "Pakan Renewals"
+
+
+class EmployeeRedPassportModel(BaseModel):
+    """အလုပ်သမား တစ်ဦးချင်း၏ Red Passport လဲလှယ်မှု မှတ်တမ်း (အကန့်အသတ်မရှိ)."""
+
+    employee = models.ForeignKey(
+        EmployeeModel,
+        on_delete=models.CASCADE,
+        related_name="red_passport_records",
+    )
+    exchange_date = models.DateField()
+    old_passport_expiry_date = models.DateField(null=True, blank=True)
+    new_passport_number = models.CharField(max_length=50, null=True, blank=True)
+    new_passport_expiry_date = models.DateField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.employee.full_name_en} - {self.exchange_date}"
+
+    class Meta:
+        app_label = "core"
+        db_table = "employee_red_passport_records"
+        ordering = ["-exchange_date"]
+        verbose_name = "Red Passport Exchange"
+        verbose_name_plural = "Red Passport Exchanges"

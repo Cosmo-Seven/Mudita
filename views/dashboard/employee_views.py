@@ -26,6 +26,8 @@ from core.models import (
     DocumentTypeModel,
     EmployeeRequestModel,
     Employee90DayReportModel,
+    EmployeePakanModel,
+    EmployeeRedPassportModel,
     UserModel,
 )
 from django.core.paginator import Paginator
@@ -143,6 +145,44 @@ def _record_90day_report(request, employee):
     )
     if latest:
         employee.report_90day_date = latest + NINETY_DAY_INTERVAL
+
+
+def _record_pakan_renewal(request, employee):
+    """Edit form မှ အာမခံ (Pakan) သက်တမ်းတိုး ရက်စွဲ အသစ် ထည့်ပါက history record သိမ်းသည်."""
+    raw_date = (request.POST.get("pakan_renew_date") or "").strip()
+    if not raw_date:
+        return
+    renew_date = parse_date(raw_date)
+    if not renew_date:
+        return
+    expiry_date = parse_date((request.POST.get("pakan_renew_expiry") or "").strip())
+    if not expiry_date:
+        expiry_date = employee.pakan_expiry_date
+    EmployeePakanModel.objects.get_or_create(
+        employee=employee,
+        renew_date=renew_date,
+        defaults={"expiry_date": expiry_date, "created_by": request.user},
+    )
+
+
+def _record_red_passport_exchange(request, employee):
+    """Edit form မှ Red Passport လဲလှယ်သည့် ရက်စွဲ ထည့်ပါက history record သိမ်းသည်."""
+    raw_date = (request.POST.get("red_passport_exchange_date") or "").strip()
+    if not raw_date:
+        return
+    exchange_date = parse_date(raw_date)
+    if not exchange_date:
+        return
+    EmployeeRedPassportModel.objects.get_or_create(
+        employee=employee,
+        exchange_date=exchange_date,
+        defaults={
+            "old_passport_expiry_date": employee.passport_expiry_date,
+            "new_passport_number": employee.new_passport_number,
+            "new_passport_expiry_date": employee.new_passport_expiry_date,
+            "created_by": request.user,
+        },
+    )
 
 
 @custom_login_required("dashboard_login")
@@ -514,6 +554,198 @@ def termination_list(request):
 
 
 # ========================
+# Pakan (Insurance) List & History
+# ========================
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def pakan_list(request):
+    employees = (
+        EmployeeModel.objects.filter(is_deleted=False)
+        .select_related("employer", "nationality")
+    )
+
+    search = request.GET.get("search", "")
+    pakan_status = request.GET.get("pakan_status", "")   # valid/expiring_soon/expired/none
+    employer_id = request.GET.get("employer", "")
+    if employer_id:
+        try:
+            employer_id = UUID(employer_id)
+        except ValueError:
+            messages.error(request, "Select a valid employer.")
+            employer_id = ""
+
+    if search:
+        employees = employees.filter(
+            models.Q(full_name_en__icontains=search)
+            | models.Q(name_th__icontains=search)
+            | models.Q(employee_number__icontains=search)
+            | models.Q(pakan_number__icontains=search)
+            | models.Q(passport_number__icontains=search)
+            | models.Q(employer__name_en__icontains=search)
+        )
+    if employer_id:
+        employees = employees.filter(employer_id=employer_id)
+
+    today = date.today()
+    if pakan_status == "expired":
+        employees = employees.filter(pakan_expiry_date__lt=today)
+    elif pakan_status == "expiring_soon":
+        employees = employees.filter(
+            pakan_expiry_date__gte=today,
+            pakan_expiry_date__lte=today + timedelta(days=90),
+        )
+    elif pakan_status == "valid":
+        employees = employees.filter(pakan_expiry_date__gt=today + timedelta(days=90))
+    elif pakan_status == "none":
+        employees = employees.filter(
+            models.Q(pakan_expiry_date__isnull=True)
+            | models.Q(pakan_number__isnull=True)
+            | models.Q(pakan_number="")
+        )
+
+    employees = employees.order_by("-created_at")
+
+    per_page = int(request.GET.get("per_page", 25))
+    paginator = Paginator(employees, per_page)
+    page_obj = paginator.get_page(request.GET.get("page", 1))
+
+    current = page_obj.number
+    total_pages = paginator.num_pages
+    if total_pages <= 5:
+        page_range = range(1, total_pages + 1)
+    elif current <= 3:
+        page_range = [1, 2, 3, 4, "...", total_pages]
+    elif current >= total_pages - 2:
+        page_range = [1, "...", total_pages - 3, total_pages - 2, total_pages - 1, total_pages]
+    else:
+        page_range = [1, "...", current - 1, current, current + 1, "...", total_pages]
+
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+
+    context = {
+        "employees": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "page_range": page_range,
+        "page_query": query_params.urlencode(),
+        "total_count": paginator.count,
+        "search": search,
+        "pakan_status": pakan_status,
+        "employers": EmployerModel.objects.filter(is_deleted=False).order_by("name_en"),
+        "querystring": request.GET.urlencode(),
+    }
+    return render(request, "dashboard/pakan_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def pakan_history(request, pk):
+    employee = get_object_or_404(EmployeeModel, id=pk)
+    records = employee.pakan_records.select_related("created_by").order_by("-renew_date")
+    context = {
+        "employee": employee,
+        "records": records,
+    }
+    return render(request, "dashboard/pakan_history.html", context)
+
+
+# ========================
+# Red Passport Exchange List & History
+# ========================
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def red_passport_list(request):
+    employees = (
+        EmployeeModel.objects.filter(is_deleted=False)
+        .select_related("employer", "nationality")
+    )
+
+    search = request.GET.get("search", "")
+    rp_status = request.GET.get("rp_status", "")   # valid/expiring_soon/expired/none
+    employer_id = request.GET.get("employer", "")
+    if employer_id:
+        try:
+            employer_id = UUID(employer_id)
+        except ValueError:
+            messages.error(request, "Select a valid employer.")
+            employer_id = ""
+
+    if search:
+        employees = employees.filter(
+            models.Q(full_name_en__icontains=search)
+            | models.Q(name_th__icontains=search)
+            | models.Q(employee_number__icontains=search)
+            | models.Q(new_passport_number__icontains=search)
+            | models.Q(passport_number__icontains=search)
+            | models.Q(employer__name_en__icontains=search)
+        )
+    if employer_id:
+        employees = employees.filter(employer_id=employer_id)
+
+    today = date.today()
+    if rp_status == "expired":
+        employees = employees.filter(new_passport_expiry_date__lt=today)
+    elif rp_status == "expiring_soon":
+        employees = employees.filter(
+            new_passport_expiry_date__gte=today,
+            new_passport_expiry_date__lte=today + timedelta(days=90),
+        )
+    elif rp_status == "valid":
+        employees = employees.filter(new_passport_expiry_date__gt=today + timedelta(days=90))
+    elif rp_status == "none":
+        employees = employees.filter(
+            models.Q(new_passport_number__isnull=True) | models.Q(new_passport_number="")
+        )
+
+    employees = employees.order_by("-created_at")
+
+    per_page = int(request.GET.get("per_page", 25))
+    paginator = Paginator(employees, per_page)
+    page_obj = paginator.get_page(request.GET.get("page", 1))
+
+    current = page_obj.number
+    total_pages = paginator.num_pages
+    if total_pages <= 5:
+        page_range = range(1, total_pages + 1)
+    elif current <= 3:
+        page_range = [1, 2, 3, 4, "...", total_pages]
+    elif current >= total_pages - 2:
+        page_range = [1, "...", total_pages - 3, total_pages - 2, total_pages - 1, total_pages]
+    else:
+        page_range = [1, "...", current - 1, current, current + 1, "...", total_pages]
+
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+
+    context = {
+        "employees": page_obj,
+        "page_obj": page_obj,
+        "paginator": paginator,
+        "page_range": page_range,
+        "page_query": query_params.urlencode(),
+        "total_count": paginator.count,
+        "search": search,
+        "rp_status": rp_status,
+        "employers": EmployerModel.objects.filter(is_deleted=False).order_by("name_en"),
+        "querystring": request.GET.urlencode(),
+    }
+    return render(request, "dashboard/red_passport_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def red_passport_history(request, pk):
+    employee = get_object_or_404(EmployeeModel, id=pk)
+    records = employee.red_passport_records.select_related("created_by").order_by("-exchange_date")
+    context = {
+        "employee": employee,
+        "records": records,
+    }
+    return render(request, "dashboard/red_passport_history.html", context)
+
+
+# ========================
 # Employee Create
 # ========================
 @custom_login_required("dashboard_login")
@@ -571,6 +803,7 @@ def employee_create(request):
             work_permit_type=request.POST.get("work_permit_type"),
             ra_number=request.POST.get("ra_number"),
             pakan_number=request.POST.get("pakan_number"),
+            pakan_expiry_date=request.POST.get("pakan_expiry_date") or None,
             application_number=request.POST.get("application_number"),
             identification_number=request.POST.get("identification_number"),
             tax_id_number=request.POST.get("tax_id_number"),
@@ -656,6 +889,7 @@ def employee_update(request, pk):
         employee.work_permit_type = request.POST.get("work_permit_type")
         employee.ra_number = request.POST.get("ra_number")
         employee.pakan_number = request.POST.get("pakan_number")
+        employee.pakan_expiry_date = request.POST.get("pakan_expiry_date") or None
         employee.application_number = request.POST.get("application_number")
         employee.identification_number = request.POST.get("identification_number")
         employee.tax_id_number = request.POST.get("tax_id_number")
@@ -677,6 +911,8 @@ def employee_update(request, pk):
 
         employee.updated_by = request.user
         _record_90day_report(request, employee)
+        _record_pakan_renewal(request, employee)
+        _record_red_passport_exchange(request, employee)
         employee.save()
         _save_employee_home_address(request, employee)
         _save_worker_account(employee, account_email, account_password)
@@ -691,6 +927,8 @@ def employee_update(request, pk):
         "employers": EmployerModel.objects.filter(is_deleted=False).order_by("name_en"),
         "nationalities": NationalityModel.objects.all().order_by("name"),
         "report_90day_records": employee.report_90day_records.order_by("-report_date"),
+        "pakan_records": employee.pakan_records.select_related("created_by").order_by("-renew_date"),
+        "red_passport_records": employee.red_passport_records.select_related("created_by").order_by("-exchange_date"),
     }
     return render(request, "dashboard/employee_update.html", context)
 

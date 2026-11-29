@@ -138,6 +138,10 @@
                             <label class="form-label">{% translate 'pakan_number' request.session.language %}</label>
                             <input type="text" name="pakan_number" value="{{ employee.pakan_number|default:'' }}" class="form-control"></div>
                         </div>
+                        <div class="col-lg-3"><div class="mb-3">
+                            <label class="form-label text-danger">{% translate 'pakan_expiry_date' request.session.language %}</label>
+                            <input type="date" name="pakan_expiry_date" value="{{ employee.pakan_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
+                        </div>
 
                         <div class="col-lg-4"><div class="mb-3">
                             <label class="form-label">{% translate 'work_permit_number' request.session.language %}</label>
@@ -457,6 +461,118 @@
                     </div>
                     {% else %}
                     <p class="text-muted mb-0">{% translate 'no_90_day_report_record_yet' request.session.language %}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 10. Pakan (Insurance) History -->
+            <div class="card mb-3 entity-form-card">
+                <div class="card-header"><h5>10. {% translate 'pakan_history' request.session.language %}</h5></div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-4">
+                            <label class="form-label">{% translate 'pakan_number' request.session.language %}</label>
+                            <input type="text" value="{{ employee.pakan_number|default:'-' }}" class="form-control" readonly>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label text-danger">{% translate 'pakan_renewal_date' request.session.language %}</label>
+                            <input type="date" name="pakan_renew_date" class="form-control">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label text-danger">{% translate 'pakan_renewal_expiry_date' request.session.language %}</label>
+                            <input type="date" name="pakan_renew_expiry" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-text mb-3">
+                        {% translate 'pakan_history_hint' request.session.language %}
+                    </div>
+                    {% if pakan_records %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width:60px;">#</th>
+                                    <th>{% translate 'pakan_renewal_date' request.session.language %}</th>
+                                    <th>{% translate 'pakan_expiry_date' request.session.language %}</th>
+                                    <th>{% translate 'recorded_by' request.session.language %}</th>
+                                    <th>{% translate 'recorded_at' request.session.language %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in pakan_records %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td class="fw-medium">{{ record.renew_date|date:'d M Y' }}</td>
+                                    <td>{{ record.expiry_date|date:'d M Y'|default:'-' }}</td>
+                                    <td>{{ record.created_by.username|default:'-' }}</td>
+                                    <td>{{ record.created_at|date:'d M Y H:i' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">{% translate 'no_pakan_record_yet' request.session.language %}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 11. Red Passport Exchange History -->
+            <div class="card mb-3 entity-form-card">
+                <div class="card-header"><h5>11. {% translate 'red_passport_history' request.session.language %}</h5></div>
+                <div class="card-body">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-lg-3">
+                            <label class="form-label">{% translate 'old_passport_expiry_date' request.session.language %}</label>
+                            <input type="text" value="{{ employee.passport_expiry_date|date:'d M Y'|default:'-' }}" class="form-control" readonly>
+                        </div>
+                        <div class="col-lg-3">
+                            <label class="form-label">{% translate 'new_passport_number' request.session.language %}</label>
+                            <input type="text" value="{{ employee.new_passport_number|default:'-' }}" class="form-control" readonly>
+                        </div>
+                        <div class="col-lg-3">
+                            <label class="form-label">{% translate 'new_passport_expiry_date' request.session.language %}</label>
+                            <input type="text" value="{{ employee.new_passport_expiry_date|date:'d M Y'|default:'-' }}" class="form-control" readonly>
+                        </div>
+                        <div class="col-lg-3">
+                            <label class="form-label text-danger">{% translate 'exchange_date' request.session.language %}</label>
+                            <input type="date" name="red_passport_exchange_date" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-text mb-3">
+                        {% translate 'red_passport_history_hint' request.session.language %}
+                    </div>
+                    {% if red_passport_records %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="width:60px;">#</th>
+                                    <th>{% translate 'exchange_date' request.session.language %}</th>
+                                    <th>{% translate 'old_passport_expiry_date' request.session.language %}</th>
+                                    <th>{% translate 'new_passport_number' request.session.language %}</th>
+                                    <th>{% translate 'new_passport_expiry_date' request.session.language %}</th>
+                                    <th>{% translate 'recorded_by' request.session.language %}</th>
+                                    <th>{% translate 'recorded_at' request.session.language %}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in red_passport_records %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td class="fw-medium">{{ record.exchange_date|date:'d M Y' }}</td>
+                                    <td>{{ record.old_passport_expiry_date|date:'d M Y'|default:'-' }}</td>
+                                    <td>{{ record.new_passport_number|default:'-' }}</td>
+                                    <td>{{ record.new_passport_expiry_date|date:'d M Y'|default:'-' }}</td>
+                                    <td>{{ record.created_by.username|default:'-' }}</td>
+                                    <td>{{ record.created_at|date:'d M Y H:i' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-0">{% translate 'no_red_passport_record_yet' request.session.language %}</p>
                     {% endif %}
                 </div>
             </div>
