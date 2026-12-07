@@ -1,0 +1,70 @@
+{% load static %}
+{% load pwa %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102a43">
+    <title>Account Deletion | Mudita Thailand</title>
+    {% progressive_web_app_meta %}
+    <link rel="stylesheet" href="{% static 'public/css/landing.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{% url 'home' %}" aria-label="Mudita Thailand home">
+            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="">
+            <span><strong>Mudita</strong><small>THAILAND</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+            <a href="{% url 'privacy_policy' %}">Privacy policy</a>
+            <a href="{% url 'home' %}#services">Services</a>
+        </nav>
+    </header>
+
+    <main class="legal-main deletion-main">
+        <a class="legal-back" href="{% url 'home' %}">← Back to home</a>
+        <p class="eyebrow legal-eyebrow">MUDITA THAILAND · ACCOUNT SUPPORT</p>
+        <h1>Request account deletion</h1>
+        <p class="legal-intro">Send a deletion request for your Mudita account. Our team will verify the request before taking action.</p>
+
+        <div class="deletion-notice">
+            <strong>This form submits a request; it does not delete your account immediately.</strong>
+            <p>We may contact you through the account's existing contact channel to confirm ownership. Some records may need to be retained where required by law or for legitimate operational purposes.</p>
+        </div>
+
+        {% if messages %}
+        {% for message in messages %}
+        <div class="legal-success" role="status">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+
+        <form class="deletion-form" method="post">
+            {% csrf_token %}
+            <label for="{{ form.email.id_for_label }}">Account email address</label>
+            <input class="legal-input" type="email" name="{{ form.email.html_name }}" id="{{ form.email.id_for_label }}"
+                value="{{ form.email.value|default:'' }}" maxlength="254" autocomplete="email" required>
+            {% for error in form.email.errors %}<p class="legal-error">{{ error }}</p>{% endfor %}
+
+            <label class="deletion-confirm">
+                <input type="checkbox" name="{{ form.confirmation.html_name }}" required>
+                <span>I confirm that I am the account holder or authorised to request deletion.</span>
+            </label>
+            {% for error in form.confirmation.errors %}<p class="legal-error">{{ error }}</p>{% endfor %}
+
+            <button class="button button-primary" type="submit">Submit deletion request <span aria-hidden="true">→</span></button>
+            <p class="form-privacy">By submitting, you agree that we may use the email address above to verify and process this request. See our <a href="{% url 'privacy_policy' %}">Privacy policy</a>.</p>
+        </form>
+    </main>
+
+    <footer class="site-footer legal-footer">
+        <a class="brand brand-footer" href="{% url 'home' %}">
+            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="">
+            <span><strong>Mudita</strong><small>THAILAND</small></span>
+        </a>
+        <p>People-first workforce support.</p>
+        <a href="{% url 'privacy_policy' %}">Privacy policy</a>
+        <small>© {% now "Y" %} Mudita Thailand</small>
+    </footer>
+</body>
+</html>

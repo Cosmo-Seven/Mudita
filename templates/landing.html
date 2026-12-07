@@ -1,0 +1,116 @@
+{% load static %}
+{% load pwa %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102a43">
+    <meta name="description" content="People-first workforce support and clear, organised processes from Mudita Thailand.">
+    <title>Mudita Thailand | Workforce Support</title>
+    {% progressive_web_app_meta %}
+    <link rel="stylesheet" href="{% static 'public/css/landing.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{% url 'home' %}" aria-label="Mudita Thailand home">
+            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="">
+            <span><strong>Mudita</strong><small>THAILAND</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+            <a href="#services">Services</a>
+            <a href="#approach">Our approach</a>
+            <a href="{% url 'privacy_policy' %}">Privacy</a>
+            <a href="{% url 'account_deletion' %}">Delete account</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow"><span></span> MUDITA THAILAND · WORKFORCE SUPPORT</p>
+                <h1>People first.<br><em>Paperwork in order.</em></h1>
+                <p class="hero-description">
+                    Thoughtful support for the people and processes behind every workplace.
+                    Clear steps, organised documents, and a team that keeps the details moving.
+                </p>
+                <div class="hero-actions">
+                    <a class="button button-primary" href="#services">Explore our services <span aria-hidden="true">→</span></a>
+                    <a class="button button-quiet" href="#approach">Our approach <span aria-hidden="true">↓</span></a>
+                </div>
+                <div class="hero-note">
+                    <span class="note-mark" aria-hidden="true">✳</span>
+                    <span>Made for people. Built around clear, reliable processes.</span>
+                </div>
+            </div>
+
+            <div class="hero-art" aria-hidden="true">
+                <div class="art-orbit orbit-one"></div>
+                <div class="art-orbit orbit-two"></div>
+                <div class="art-sun"></div>
+                <div class="art-card">
+                    <div class="art-card-top"><span class="art-dot"></span><span>THE MUDITA WAY</span><span class="art-menu">···</span></div>
+                    <div class="art-card-title">Good work<br>starts with care.</div>
+                    <div class="art-rule"><span></span></div>
+                    <div class="art-card-foot"><span>PEOPLE</span><span>PROCESS</span><span>PROGRESS</span></div>
+                </div>
+                <div class="art-stamp"><span>CARE</span><strong>+</strong><span>CLARITY</span></div>
+                <div class="art-caption">A little more human,<br>at every step.</div>
+            </div>
+        </section>
+
+        <section class="services section-wrap" id="services">
+            <div class="section-heading">
+                <p class="eyebrow">HOW WE HELP</p>
+                <h2>Less chasing.<br><span>More peace of mind.</span></h2>
+                <p>Practical workforce support, with the important details kept in view.</p>
+            </div>
+            <div class="service-grid">
+                <article class="service-card">
+                    <span class="service-icon icon-people" aria-hidden="true">◎</span>
+                    <span class="service-number">01 / PEOPLE</span>
+                    <h3>People, properly supported</h3>
+                    <p>Keep employee information and important workplace details organised in one clear place.</p>
+                    <span class="service-arrow" aria-hidden="true">↗</span>
+                </article>
+                <article class="service-card service-card-featured">
+                    <span class="service-icon icon-doc" aria-hidden="true">▤</span>
+                    <span class="service-number">02 / DOCUMENTS</span>
+                    <h3>Documents in good order</h3>
+                    <p>Stay on top of key documents, expiry dates, and the next step that needs attention.</p>
+                    <span class="service-arrow" aria-hidden="true">↗</span>
+                </article>
+                <article class="service-card">
+                    <span class="service-icon icon-flow" aria-hidden="true">↗</span>
+                    <span class="service-number">03 / PROCESSES</span>
+                    <h3>Clear steps, steady progress</h3>
+                    <p>Make multi-step work easier to follow, from the first request through to completion.</p>
+                    <span class="service-arrow" aria-hidden="true">↗</span>
+                </article>
+            </div>
+        </section>
+
+        <section class="approach" id="approach">
+            <div class="approach-inner">
+                <div class="approach-mark" aria-hidden="true"><span>m</span><i></i></div>
+                <div>
+                    <p class="eyebrow">A THOUGHTFUL WAY FORWARD</p>
+                    <h2>Good support is in the details.</h2>
+                    <p>We believe the best processes feel simple: people know what is happening, important dates do not get lost, and every next step is easy to understand.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <a class="brand brand-footer" href="{% url 'home' %}">
+            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="">
+            <span><strong>Mudita</strong><small>THAILAND</small></span>
+        </a>
+        <p>People-first workforce support.</p>
+        <a href="{% url 'privacy_policy' %}">Privacy policy</a>
+        <a href="{% url 'account_deletion' %}">Delete account</a>
+        <small>© {% now "Y" %} Mudita Thailand</small>
+    </footer>
+</body>
+</html>

@@ -32,6 +32,7 @@ from models.workflow_models import (
 
 # -- Push Notification Models --
 from models.push_models import PushSubscriptionModel
+from models.privacy_models import AccountDeletionRequestModel
 
 # -- System (Activity Log / Trash) --
 from models.activity_models import ActivityLogModel

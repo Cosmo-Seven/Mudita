@@ -42,6 +42,21 @@ class DashboardLoginTests(TestCase):
 
         self.assertRedirects(response, reverse("dashboard"))
 
+    def test_public_landing_page_is_static_and_anonymous(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "People first.")
+        self.assertNotContains(response, reverse("dashboard_login"))
+        self.assertNotIn("employees", response.context)
+        self.assertNotIn("stats", response.context)
+
+    def test_dashboard_remains_protected_after_landing_page_move(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertRedirects(response, reverse("dashboard_login"))
+        self.assertEqual(self.client.get("/dashboard/").status_code, 404)
+
     def test_login_welcome_message_is_shown_only_once(self):
         response = self.client.post(
             reverse("dashboard_login"),

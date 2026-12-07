@@ -1,0 +1,58 @@
+{% extends 'dashboard/layouts/base.html' %}
+{% load translate %}
+{% block title %}Account deletion requests{% endblock %}
+{% block body %}
+<div class="page-wrapper">
+    <div class="content">
+        <div class="page-header">
+            <div class="page-title">
+                <h4 class="fw-bold">Account deletion requests</h4>
+                <h6>Verify each request before processing account or data deletion.</h6>
+            </div>
+        </div>
+        <div class="alert alert-warning">
+            Mark a request as completed only after verifying the requester and completing the deletion manually.
+            Updating this request does not delete an account.
+        </div>
+        <div class="card">
+            <div class="card-body">
+                {% for item in deletion_requests %}
+                <div class="border-bottom py-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+                        <div>
+                            <h5 class="mb-1">{{ item.email }}</h5>
+                            <p class="text-muted mb-0">Submitted {{ item.created_at|date:"d M Y H:i" }}</p>
+                        </div>
+                        <span class="badge {% if item.status == 'pending' %}bg-warning{% elif item.status == 'completed' %}bg-success{% elif item.status == 'rejected' %}bg-danger{% else %}bg-info{% endif %} align-self-start">
+                            {{ item.get_status_display }}
+                        </span>
+                    </div>
+                    <form method="post" class="row g-2 align-items-end">
+                        {% csrf_token %}
+                        <input type="hidden" name="request_id" value="{{ item.id }}">
+                        <div class="col-md-3">
+                            <label class="form-label" for="status-{{ item.id }}">Status</label>
+                            <select class="form-select" name="status" id="status-{{ item.id }}">
+                                {% for value, label in status_choices %}
+                                <option value="{{ value }}" {% if item.status == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label" for="note-{{ item.id }}">Internal staff note</label>
+                            <input class="form-control" name="staff_note" id="note-{{ item.id }}" value="{{ item.staff_note }}" maxlength="5000">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">Save</button>
+                        </div>
+                    </form>
+                </div>
+                {% empty %}
+                <p class="text-muted mb-0">No account deletion requests.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% include 'dashboard/layouts/footer.html' %}
+</div>
+{% endblock %}

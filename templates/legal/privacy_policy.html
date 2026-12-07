@@ -1,0 +1,85 @@
+{% load static %}
+{% load pwa %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102a43">
+    <title>Privacy Policy | Mudita Thailand</title>
+    {% progressive_web_app_meta %}
+    <link rel="stylesheet" href="{% static 'public/css/landing.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="{% url 'home' %}" aria-label="Mudita Thailand home">
+            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="">
+            <span><strong>Mudita</strong><small>THAILAND</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+            <a href="{% url 'home' %}#services">Services</a>
+            <a href="{% url 'account_deletion' %}">Delete account</a>
+        </nav>
+    </header>
+
+    <main class="legal-main">
+        <a class="legal-back" href="{% url 'home' %}">← Back to home</a>
+        <p class="eyebrow legal-eyebrow">MUDITA THAILAND · YOUR INFORMATION</p>
+        <h1>Privacy policy</h1>
+        <p class="legal-updated">Last updated: December 2026</p>
+        <p class="legal-intro">
+            Mudita Thailand uses its workforce support service to organise employee, employer, and workplace processes.
+            This policy explains what information the service handles and how it is protected.
+        </p>
+
+        <section class="legal-section">
+            <h2>Information we handle</h2>
+            <p>Depending on how you use the service, information may include:</p>
+            <ul>
+                <li>Account and contact details, such as name, email address, phone number, and profile image.</li>
+                <li>Employment and employer details, including job information, nationality, and home or workplace address.</li>
+                <li>Identity and work-related records, such as passport, visa, work permit, insurance, and other uploaded documents and their dates.</li>
+                <li>Requests you submit, staff responses, workflow history, and records of actions needed to operate and secure the service.</li>
+                <li>Technical information needed for optional notifications, such as a browser push-notification subscription.</li>
+            </ul>
+        </section>
+
+        <section class="legal-section">
+            <h2>How information is used</h2>
+            <p>Information is used to provide and secure accounts, coordinate workforce and employer workflows, manage documents and important dates, respond to requests, and meet applicable legal or operational obligations.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>Access and sharing</h2>
+            <p>Personal information is available only to authorised people who need it to operate the service. It may be processed by service providers used to host, secure, or deliver service features. We do not publish employee or account records on the public landing page.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>Security and retention</h2>
+            <p>We use access controls and reasonable safeguards to protect information. Records are kept for as long as needed to provide the service and satisfy applicable legal, security, and business requirements. Information that no longer needs to be retained will be deleted or de-identified where appropriate.</p>
+        </section>
+
+        <section class="legal-section">
+            <h2>Your choices and account deletion</h2>
+            <p>You may request access, correction, or deletion of information associated with your account. Account deletion requests are reviewed by our team; submitting a request does not immediately deactivate or delete an account. We may need to verify the requester and retain some records where required by law or for legitimate operational purposes.</p>
+            <a class="legal-inline-link" href="{% url 'account_deletion' %}">Submit an account deletion request <span aria-hidden="true">→</span></a>
+        </section>
+
+        <section class="legal-section">
+            <h2>Questions</h2>
+            <p>For a privacy question or to exercise a data request, use the account deletion request form and describe your request. Please do not include passport, visa, or other sensitive document details in the form.</p>
+        </section>
+        <p class="legal-notice">This policy is a general description of the service's information practices and should be reviewed against applicable privacy requirements before publication.</p>
+    </main>
+
+    <footer class="site-footer legal-footer">
+        <a class="brand brand-footer" href="{% url 'home' %}">
+            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="">
+            <span><strong>Mudita</strong><small>THAILAND</small></span>
+        </a>
+        <p>People-first workforce support.</p>
+        <a href="{% url 'account_deletion' %}">Delete account</a>
+        <small>© {% now "Y" %} Mudita Thailand</small>
+    </footer>
+</body>
+</html>

@@ -17,18 +17,28 @@ from views.dashboard import (
     group_views,
     trash_views,
     activity_views,
+    privacy_views,
 )
 from views.dashboard import page_views as dashboard_page_views
 from views import worker_views
+from views import public_views
 
 handler500 = dashboard_page_views.internal_server_error
 urlpatterns = (
     [
         path(settings.ADMIN_LOGIN_URL, admin.site.urls),
         # ================================================================================================
-        # DASHBOARD URL
+        # PUBLIC HOME AND DASHBOARD URL
         # ================================================================================================
-        path("", dashboard_page_views.dashboard, name="dashboard"),
+        path("", public_views.landing_page, name="home"),
+        path("privacy/", public_views.privacy_policy, name="privacy_policy"),
+        path("account-deletion/", public_views.account_deletion, name="account_deletion"),
+        path("i8yawv3t/", dashboard_page_views.dashboard, name="dashboard"),
+        path(
+            "dashboard/account-deletion/requests/",
+            privacy_views.account_deletion_request_list,
+            name="account_deletion_request_list",
+        ),
         path("worker/", worker_views.worker_portal, name="worker_portal"),
         path("worker/profile/", worker_views.worker_profile, name="worker_profile"),
         path(

@@ -129,6 +129,12 @@ def sidebar(request):
                         "icon": "ti ti-jump-rope",
                         "permission": "view_rolemodel",
                     },
+                    {
+                        "label": "account_deletion_requests",
+                        "url_name": "account_deletion_request_list",
+                        "icon": "ti ti-user-x",
+                        "permission": "view_usermodel",
+                    },
                 ],
             },
             {
