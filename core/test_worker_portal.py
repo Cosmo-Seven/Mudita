@@ -82,6 +82,38 @@ class WorkerPortalTests(TestCase):
         self.assertContains(response, f'<select class="form-select" name="employer" required>')
         self.assertContains(response, f'value="{self.employer.pk}">{self.employer.name_en}')
 
+    def test_employee_create_saves_excel_fields_and_profile_fields_separately(self):
+        role = RoleModel.objects.create(name="Employee Profile Manager")
+        role.permissions.add(Permission.objects.get(codename="add_employeemodel"))
+        manager = User.objects.create_user(
+            username="profile-manager",
+            email="profile-manager@example.com",
+            password="StrongPass123!",
+            role=role,
+            is_staff=True,
+        )
+        self.client.force_login(manager)
+
+        response = self.client.post(
+            reverse("employee_create"),
+            {
+                "employer": str(self.employer.pk),
+                "full_name_en": "Excel Row Employee",
+                "employee_number": "0000123",
+                "work_department": "Assembly",
+                "name_th": "Thai Worker",
+                "job_position": "Assembler",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("employee_list"))
+        employee = EmployeeModel.objects.get(employee_number="0000123")
+        self.assertEqual(employee.full_name_en, "Excel Row Employee")
+        self.assertEqual(employee.work_department, "Assembly")
+        self.assertEqual(employee.profile.name_th, "Thai Worker")
+        self.assertEqual(employee.profile.job_position, "Assembler")
+
     def test_worker_login_redirects_to_portal_with_report_reminder(self):
         response = self.client.post(
             reverse("dashboard_login"),

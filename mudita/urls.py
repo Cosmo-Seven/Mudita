@@ -35,6 +35,11 @@ urlpatterns = (
         path("account-deletion/", public_views.account_deletion, name="account_deletion"),
         path("i8yawv3t/", dashboard_page_views.dashboard, name="dashboard"),
         path(
+            "dashboard/notifications/counts/",
+            dashboard_page_views.admin_notification_counts,
+            name="admin_notification_counts",
+        ),
+        path(
             "dashboard/account-deletion/requests/",
             privacy_views.account_deletion_request_list,
             name="account_deletion_request_list",
@@ -481,7 +486,7 @@ urlpatterns = (
         ),
 
         path(
-            "dashboard/workflow/<str:workflow_type_code>/employer/<uuid:employer_id>/employees/",
+            "dashboard/workflow/<str:workflow_type_code>/employer/<str:employer_id>/employees/",
             workflow_views.workflow_employer_employees,
             name="workflow_employer_employees",
         ),
@@ -518,6 +523,12 @@ urlpatterns = (
             "dashboard/workflow/<str:workflow_type_code>/employee/<uuid:employee_id>/status/<str:status>/",
             workflow_views.employee_workflow_set_status,
             name="employee_workflow_set_status",
+        ),
+
+        path(
+            "dashboard/workflow/<str:workflow_type_code>/employee/<uuid:employee_id>/remove/",
+            workflow_views.employee_workflow_remove,
+            name="employee_workflow_remove",
         ),
 
         path("dashboard/workflow/<str:workflow_type_code>/steps/", workflow_views.workflow_steps_modal, name="workflow_steps_modal"),

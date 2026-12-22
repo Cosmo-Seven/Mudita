@@ -8,7 +8,7 @@
         <div class="page-header">
             <div class="page-title">
                 <h4 class="fw-bold">{% translate 'pakan_history' request.session.language %}</h4>
-                <h6>{{ employee.prefix_en }} {{ employee.full_name_en }}
+                <h6>{{ employee.profile.prefix_en }} {{ employee.full_name_en }}
                     {% if employee.employee_number %} · {{ employee.employee_number }}{% endif %}</h6>
             </div>
             <div class="page-btn">
@@ -30,7 +30,7 @@
                     </div>
                     <div class="col-lg-4">
                         <label class="text-muted small d-block">{% translate 'pakan_expiry_date' request.session.language %}</label>
-                        <span class="fw-bold">{{ employee.pakan_expiry_date|date:"d M Y"|default:"-" }}</span>
+                        <span class="fw-bold">{{ employee.profile.pakan_expiry_date|date:"d M Y"|default:"-" }}</span>
                     </div>
                     <div class="col-lg-4">
                         <label class="text-muted small d-block">{% translate 'status' request.session.language %}</label>

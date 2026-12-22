@@ -15,6 +15,7 @@ from models.employer_models import BusinessTypeModel, EmployerModel
 from models.employee_models import (
     NationalityModel,
     EmployeeModel,
+    EmployeeProfileModel,
     Employee90DayReportModel,
     EmployeePakanModel,
     EmployeeRedPassportModel,

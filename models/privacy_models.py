@@ -17,6 +17,7 @@ class AccountDeletionRequestModel(BaseModel):
     )
     staff_note = models.TextField(blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    seen_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.email} — {self.get_status_display()}"

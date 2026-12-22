@@ -35,66 +35,123 @@ def _build_default_stage_names(name):
 DEFAULT_WORKFLOW_TYPES = (
     {
         "code": "employer_entry_change",
-        "name": "Employer Entry / Change",
+        "name": "Notify employer arrivals / change employers",
         "group": "employer_notification",
         "icon": "ti ti-user-plus",
         "subtitle": "Entry and change notification workflow",
         "order": 1,
-        "stages": ("Applied", "Review", "Completed"),
+        "stages": (
+            "Submit an application",
+            "Waiting for payment",
+            "Pay",
+            "Pending consideration",
+            "Waiting to submit additional documents",
+            "Waiting for an appointment",
+            "Appointment",
+            "Reach out your hand",
+            "Waiting for employer notification",
+            "Not listed in the employer",
+            "Waiting for ID card photo",
+            "Completed",
+        ),
     },
     {
         "code": "employer_exit_notice",
-        "name": "Employer Exit Notice",
+        "name": "Report exits",
         "group": "employer_notification",
         "icon": "ti ti-user-minus",
         "subtitle": "Departure notification workflow",
         "order": 2,
-        "stages": ("Document check", "Approval", "Closed"),
-    },
-    {
-        "code": "pre_production_preparation",
-        "name": "Pre-Production Preparation",
-        "group": "pre_production",
-        "icon": "ti ti-clipboard-check",
-        "subtitle": "Preparation before transfer or change",
-        "order": 3,
-        "stages": ("Prepare docs", "Review", "Ready"),
-    },
-    {
-        "code": "employer_transfer_package",
-        "name": "Employer Transfer Package",
-        "group": "employer_transfer",
-        "icon": "ti ti-arrows-right-left",
-        "subtitle": "Transfer package workflow",
-        "order": 4,
-        "stages": ("Package check", "Transfer", "Completed"),
+        "stages": (
+            "Receive documents",
+            "Notification of exit from the system",
+            "Return to the employer",
+            "Completed",
+        ),
     },
     {
         "code": "mou_import",
-        "name": "MOU Import",
+        "name": "MOU import",
         "group": "employer_notification",
         "icon": "ti ti-file-import",
         "subtitle": "Import MOU registration flow",
-        "order": 5,
-        "stages": ("Collect documents", "Review", "Completed"),
+        "order": 3,
+        "stages": (
+            "Name List",
+            "Calling Visa",
+            "Stamp Visa",
+            "Work Permit",
+            "Card",
+            "Submit BT.13",
+            "Completed",
+        ),
     },
     {
         "code": "renewal_mou",
-        "name": "Renewal MOU",
+        "name": "MOU Renewal",
         "group": "employer_notification",
         "icon": "ti ti-refresh",
         "subtitle": "Renewal workflow for active MOU",
-        "order": 6,
-        "stages": ("Collect renewal docs", "Review", "Completed"),
+        "order": 4,
+        "stages": (
+            "Submit an application",
+            "BT.30",
+            "BT.25",
+            "Submit the application",
+            "Waiting for additional documents",
+            "Pending application consideration",
+            "Waiting for license issuance",
+            "Waiting for an appointment",
+            "Scheduled",
+            "Completed",
+            "Reach out your hand",
+        ),
     },
     {
         "code": "social_security",
-        "name": "Social Security",
+        "name": "Social Security Application",
         "group": "employer_notification",
         "icon": "ti ti-shield-filled",
         "subtitle": "Social security registration workflow",
+        "order": 5,
+        "stages": (
+            "Already made a set",
+            "Submitted",
+            "Social security number received",
+        ),
+    },
+    {
+        "code": "edit_work_permit",
+        "name": "Edit Work Permit Information",
+        "group": "employer_notification",
+        "icon": "ti ti-edit",
+        "subtitle": "Edit existing work permit information",
+        "order": 6,
+        "stages": (
+            "Submit an application",
+            "Pay",
+            "Pending consideration",
+            "Waiting to submit additional documents",
+            "Wait to pay the card shipping fee",
+            "Waiting for an appointment",
+            "Scheduled",
+            "Completed",
+        ),
+    },
+    {
+        "code": "bt52_55_56",
+        "name": "Report to BT.52 / BT.55 / BT.56",
+        "group": "employer_notification",
+        "icon": "ti ti-file-alert",
+        "subtitle": "Employer notification forms BT.52 / BT.55 / BT.56",
         "order": 7,
-        "stages": ("Collect documents", "Review", "Completed"),
+        "stages": (
+            "Stretch",
+            "Submitted",
+            "Already have BT.52",
+            "Downloaded and sent",
+            "Completed",
+        ),
     },
 )
 
@@ -116,7 +173,8 @@ def _seed_workflow_type_stages(workflow_type, stage_names=None):
 
 
 def ensure_default_workflow_types():
-    """Create the built-in workflow templates the app expects to exist."""
+    """Create the built-in workflow templates the app expects to exist, and
+    refresh their metadata so code changes are reflected on existing rows."""
     for workflow in DEFAULT_WORKFLOW_TYPES:
         workflow_type, _ = WorkflowTypeModel.objects.get_or_create(
             code=workflow["code"],
@@ -128,6 +186,15 @@ def ensure_default_workflow_types():
                 "order": workflow["order"],
             },
         )
+        changed_fields = [
+            field
+            for field in ("name", "group", "icon", "subtitle", "order")
+            if getattr(workflow_type, field) != workflow[field]
+        ]
+        if changed_fields:
+            for field in changed_fields:
+                setattr(workflow_type, field, workflow[field])
+            workflow_type.save(update_fields=changed_fields)
         _seed_workflow_type_stages(workflow_type, workflow["stages"])
     return WorkflowTypeModel.objects.filter(is_deleted=False).order_by("order", "name")
 

@@ -13,64 +13,72 @@ from django.utils.text import slugify
 from utils.decorators import custom_login_required
 from decorators.role_decorator import role_permission_required
 from core.models import (
-    EmployeeModel, EmployerModel, NationalityModel, WorkflowTypeModel,
+    EmployeeModel, EmployeeProfileModel, EmployerModel, NationalityModel, WorkflowTypeModel,
     WorkflowStageModel, WorkflowJobModel, EmployeeWorkflowModel,
     EmployeeWorkflowStageLogModel,
 )
 
-from django.http import HttpResponseForbidden, JsonResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse, HttpResponseBadRequest
 from django.views.decorators.http import require_POST
 from views.dashboard.workflow_job_views import ensure_default_workflow_types
 
 
 class WorkflowEmployeeCreateForm(forms.ModelForm):
+    title_th = forms.CharField(required=False)
+    name_th = forms.CharField(required=False)
+    prefix_en = forms.CharField(required=False)
+    name_suffix_en = forms.CharField(required=False)
+    photo = forms.ImageField(required=False)
+    height_cm = forms.DecimalField(required=False, max_digits=5, decimal_places=1)
+    weight_kg = forms.DecimalField(required=False, max_digits=5, decimal_places=1)
+    father_name = forms.CharField(required=False)
+    mother_name = forms.CharField(required=False)
+    gender = forms.ChoiceField(required=False, choices=(("", ""),) + EmployeeProfileModel.GENDER_CHOICES)
+    date_of_birth = forms.DateField(required=False)
+    phone = forms.CharField(required=False)
+    nationality = forms.ModelChoiceField(queryset=NationalityModel.objects.none(), required=False)
+    passport_issue_place = forms.CharField(required=False)
+    passport_issue_date = forms.DateField(required=False)
+    visa_type = forms.CharField(required=False)
+    visa_issue_place = forms.CharField(required=False)
+    visa_stamp_date = forms.DateField(required=False)
+    visa_number = forms.CharField(required=False)
+    job_position = forms.CharField(required=False)
+    job_description = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 2}))
+    ra_number = forms.CharField(required=False)
+    application_number = forms.CharField(required=False)
+    worker_employer_code = forms.CharField(required=False)
+    worker_reference_number = forms.CharField(required=False)
+    bank_name = forms.CharField(required=False)
+    bank_account_number = forms.CharField(required=False)
+    insurance_type = forms.CharField(required=False)
+    diagnosed_hospital = forms.CharField(required=False)
+
     class Meta:
         model = EmployeeModel
         fields = [
             "employer",
-            "title_th",
-            "name_th",
-            "prefix_en",
             "full_name_en",
-            "name_suffix_en",
-            "photo",
-            "height_cm",
-            "weight_kg",
-            "father_name",
-            "mother_name",
-            "gender",
-            "date_of_birth",
-            "phone",
-            "nationality",
             "passport_number",
-            "passport_issue_place",
-            "passport_issue_date",
+            "new_passport_number",
             "passport_expiry_date",
-            "pink_card_number",
-            "visa_type",
-            "visa_issue_place",
+            "new_passport_expiry_date",
+            "visa_issue_date",
             "visa_expiry_date",
-            "visa_stamp_date",
-            "visa_number",
-            "job_position",
-            "job_description",
+            "pink_card_number",
             "start_date",
+            "employee_number",
             "work_permit_number",
             "work_permit_issue_date",
             "work_permit_expiry_date",
             "report_90day_date",
+            "report_90day_start_date",
             "work_permit_type",
-            "ra_number",
-            "application_number",
+            "pakan_number",
             "identification_number",
             "tax_id_number",
-            "worker_employer_code",
             "work_department",
-            "worker_reference_number",
-            "bank_name",
-            "bank_account_number",
-            "insurance_type",
-            "diagnosed_hospital",
+            "internal_note",
             "login_email",
         ]
         widgets = {
@@ -98,6 +106,12 @@ class WorkflowEmployeeCreateForm(forms.ModelForm):
         for field in self.fields.values():
             css_class = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
             field.widget.attrs["class"] = css_class
+        for field_name in (
+            "date_of_birth", "passport_issue_date", "visa_stamp_date",
+        ):
+            self.fields[field_name].widget = forms.DateInput(attrs={"type": "date", "class": "form-control"})
+        self.fields["photo"].widget.attrs.update({"accept": ".jpg,.jpeg,.png"})
+        self.fields["nationality"].widget.attrs["class"] = "form-select"
         self.fields["employer"].label = "Employer"
         self.fields["full_name_en"].label = "Full name (English)"
         self.fields["login_email"].label = "Email"
@@ -122,7 +136,9 @@ def _add_employee_modal_context(request, workflow_type, employer_id, search, wor
 
     employees = EmployeeModel.objects.filter(
         is_deleted=False,
-    ).exclude(id__in=already_enrolled_ids).select_related("employer")
+    ).exclude(id__in=already_enrolled_ids).select_related(
+        "employer", "employee_details", "employee_details__nationality"
+    )
     is_employer_change = workflow_type.code == "employer_entry_change"
     if employer_id and not is_employer_change:
         employees = employees.filter(employer_id=employer_id)
@@ -208,6 +224,24 @@ def workflow_add_employee(request, workflow_type_code):
                 employee = form.save(commit=False)
                 employee.created_by = request.user
                 employee.save()
+                profile_values = {
+                    field_name: form.cleaned_data.get(field_name)
+                    for field_name in (
+                        "title_th", "name_th", "prefix_en", "name_suffix_en", "photo",
+                        "height_cm", "weight_kg", "father_name", "mother_name", "gender",
+                        "date_of_birth", "phone", "nationality", "passport_issue_place",
+                        "passport_issue_date", "visa_type", "visa_issue_place",
+                        "visa_stamp_date", "visa_number", "job_position", "job_description",
+                        "ra_number", "application_number", "worker_employer_code",
+                        "worker_reference_number", "bank_name", "bank_account_number",
+                        "insurance_type", "diagnosed_hospital",
+                    )
+                }
+                profile_values["nationality_id"] = profile_values.pop("nationality").id if profile_values["nationality"] else None
+                EmployeeProfileModel.objects.update_or_create(
+                    employee=employee,
+                    defaults=profile_values,
+                )
                 EmployeeWorkflowModel.get_or_start(
                     employee,
                     workflow_type,
@@ -391,7 +425,7 @@ def workflow_dashboard(request, workflow_type_code="employer_entry_change"):
     # ===== Employer data for filters and grouped list =====
     employer_options = EmployerModel.objects.order_by("name_en")
 
-    employers = (
+    employers = list(
         EmployerModel.objects.filter(
             Q(employees__workflows__in=workflows)
             | Q(workflow_jobs__in=workflow_jobs)
@@ -405,6 +439,29 @@ def workflow_dashboard(request, workflow_type_code="employer_entry_change"):
         .distinct()
         .order_by("name_en", "id")
     )
+
+    unassigned_workflows = EmployeeWorkflowModel.objects.filter(
+        workflow_type=workflow_type,
+        is_deleted=False,
+        employee__employer__isnull=True,
+    )
+    if search:
+        unassigned_workflows = unassigned_workflows.filter(
+            employee__full_name_en__icontains=search
+        )
+    if unassigned_workflows.exists():
+        employers.append(
+            {
+                "id": "unassigned",
+                "name_en": "Unassigned (no employer)",
+                "employer_id_number": "",
+                "is_unassigned": True,
+                "total_count": unassigned_workflows.count(),
+                "pending_count": unassigned_workflows.filter(status="in_progress").count(),
+                "done_count": unassigned_workflows.filter(status="finished").count(),
+                "cancel_count": unassigned_workflows.filter(status="cancelled").count(),
+            }
+        )
 
     context = {
         "workflow_type": workflow_type,
@@ -435,25 +492,45 @@ def workflow_dashboard(request, workflow_type_code="employer_entry_change"):
 @role_permission_required("view_employeeworkflowmodel")
 def workflow_employer_employees(request, employer_id, workflow_type_code):
     workflow_type = get_object_or_404(WorkflowTypeModel, code=workflow_type_code)
-    employer = get_object_or_404(EmployerModel, id=employer_id)
     stages = workflow_type.stages.order_by("order")
 
-    workflows = EmployeeWorkflowModel.objects.filter(
-        workflow_type=workflow_type,
-        employee__employer=employer,
-        is_deleted=False,
-    ).select_related("employee", "employee__nationality", "current_stage").prefetch_related("stage_logs")
-    workflow_jobs = WorkflowJobModel.objects.filter(
-        workflow_type=workflow_type,
-        employer=employer,
-        is_deleted=False,
-    ).annotate(
-        employee_count=Count(
-            "workflows",
-            filter=Q(workflows__is_deleted=False),
-            distinct=True,
-        )
-    ).order_by("created_at")
+    is_unassigned = employer_id == "unassigned"
+    if is_unassigned:
+        employer = None
+        workflows = EmployeeWorkflowModel.objects.filter(
+            workflow_type=workflow_type,
+            employee__employer__isnull=True,
+            is_deleted=False,
+        ).select_related(
+            "employee",
+            "employee__employee_details",
+            "employee__employee_details__nationality",
+            "current_stage",
+        ).prefetch_related("stage_logs")
+        workflow_jobs = WorkflowJobModel.objects.none()
+    else:
+        employer = get_object_or_404(EmployerModel, id=employer_id)
+        workflows = EmployeeWorkflowModel.objects.filter(
+            workflow_type=workflow_type,
+            employee__employer=employer,
+            is_deleted=False,
+        ).select_related(
+            "employee",
+            "employee__employee_details",
+            "employee__employee_details__nationality",
+            "current_stage",
+        ).prefetch_related("stage_logs")
+        workflow_jobs = WorkflowJobModel.objects.filter(
+            workflow_type=workflow_type,
+            employer=employer,
+            is_deleted=False,
+        ).annotate(
+            employee_count=Count(
+                "workflows",
+                filter=Q(workflows__is_deleted=False),
+                distinct=True,
+            )
+        ).order_by("created_at")
 
     template_name = (
         "dashboard/components/workflow_employee_cards_preparation.html"
@@ -519,12 +596,40 @@ def workflow_records_delete(request, workflow_type_code):
     return JsonResponse({"success": True, "deleted_count": len(workflows)})
 
 
+@custom_login_required("dashboard_login")
+@role_permission_required("delete_employeeworkflowmodel")
+@require_POST
+def employee_workflow_remove(request, workflow_type_code, employee_id):
+    """Remove an employee from a workflow (e.g. added by mistake) by soft-deleting
+    the enrollment record, then let HTMX delete the card via hx-swap='delete'."""
+    workflow_type = get_object_or_404(WorkflowTypeModel, code=workflow_type_code)
+    employee = get_object_or_404(EmployeeModel, id=employee_id)
+
+    workflows = EmployeeWorkflowModel.objects.filter(
+        workflow_type=workflow_type,
+        employee=employee,
+        is_deleted=False,
+    )
+    for workflow in workflows:
+        workflow.soft_delete(request.user)
+
+    response = HttpResponse(status=200)
+    response["HX-Trigger"] = "workflowEmployeeRemoved"
+    return response
+
+
 def _employee_workflow_card_context(workflow, workflow_type, stages):
     """Re-fetches the workflow with every relation the card partial needs, so a
     single HTMX POST can swap just that one card in place (no page reload)."""
     workflow = (
         EmployeeWorkflowModel.objects
-        .select_related("employee", "employee__nationality", "employee__employer", "current_stage")
+        .select_related(
+            "employee",
+            "employee__employee_details",
+            "employee__employee_details__nationality",
+            "employee__employer",
+            "current_stage",
+        )
         .prefetch_related("stage_logs")
         .get(pk=workflow.pk)
     )
@@ -534,6 +639,18 @@ def _employee_workflow_card_context(workflow, workflow_type, stages):
         "employer": workflow.employee.employer,
         "workflow_type": workflow_type,
     }
+
+
+def _render_workflow_card(request, workflow, workflow_type, stages):
+    """Re-render exactly one employee workflow card for HTMX in-place swaps,
+    using the same layout (prep vs. standard) the card had on the page."""
+    context = _employee_workflow_card_context(workflow, workflow_type, stages)
+    if workflow_type.group == "pre_production":
+        context["workflows"] = [context["wf"]]
+        template_name = "dashboard/components/workflow_employee_cards_preparation.html"
+    else:
+        template_name = "dashboard/components/workflow_employee_card.html"
+    return render(request, template_name, context)
 
 
 @custom_login_required("dashboard_login")
@@ -551,8 +668,7 @@ def employee_workflow_stage_toggle(request, workflow_type_code, employee_id, sta
     workflow, _ = EmployeeWorkflowModel.get_or_start(employee, workflow_type, user=request.user)
     workflow.toggle_stage(stage, user=request.user)
 
-    context = _employee_workflow_card_context(workflow, workflow_type, stages)
-    return render(request, "dashboard/components/_workflow_employee_card.html", context)
+    return _render_workflow_card(request, workflow, workflow_type, stages)
 
 
 @custom_login_required("dashboard_login")
@@ -579,8 +695,7 @@ def employee_workflow_set_status(request, workflow_type_code, employee_id, statu
             EmployeeWorkflowStageLogModel.objects.get_or_create(workflow=workflow, stage=s)
     workflow.save()
 
-    context = _employee_workflow_card_context(workflow, workflow_type, stages)
-    return render(request, "dashboard/components/_workflow_employee_card.html", context)
+    return _render_workflow_card(request, workflow, workflow_type, stages)
 
 
 @custom_login_required("dashboard_login")

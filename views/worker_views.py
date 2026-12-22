@@ -144,6 +144,13 @@ def employee_request_list(request):
         messages.success(request, "The request status has been updated.")
         return redirect("employee_request_list")
 
+    EmployeeRequestModel.objects.filter(
+        is_deleted=False,
+        request_type="job_change",
+        status="pending",
+        seen_at__isnull=True,
+    ).update(seen_at=timezone.now())
+
     return render(
         request,
         "dashboard/employee_request_list.html",

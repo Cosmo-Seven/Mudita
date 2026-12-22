@@ -532,7 +532,7 @@ class WorkflowJobCreateTests(TestCase):
         self.assertContains(response, f'value="{self.employee_a.id}"')
         self.assertContains(
             response,
-            f'<option value="{self.employer.id}" selected>{self.employer.name_en}</option>',
+            f'<input type="hidden" name="employer_id" value="{self.employer.id}">',
             html=True,
         )
         for field_name in WorkflowEmployeeCreateForm.Meta.fields:
@@ -558,7 +558,7 @@ class WorkflowJobCreateTests(TestCase):
         employee = EmployeeModel.objects.get(full_name_en="New Workflow Employee")
         self.assertEqual(employee.employer, self.employer)
         self.assertEqual(employee.login_email, "new.employee@example.com")
-        self.assertEqual(str(employee.height_cm), "172.5")
+        self.assertEqual(str(employee.profile.height_cm), "172.5")
         workflow = EmployeeWorkflowModel.objects.get(
             employee=employee, workflow_type=self.workflow_type
         )

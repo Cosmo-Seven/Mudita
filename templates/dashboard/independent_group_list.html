@@ -217,21 +217,21 @@
                                                     <i class="ti ti-user text-muted"></i>
                                                 </div>
                                                 <a href="{% url 'employee_detail' employee.id %}" class="employee-card-photo">
-                                                    <img src="{% if employee.photo %}{{ employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                                                    <img src="{% if employee.profile.photo %}{{ employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
                                                         alt="{{ employee.full_name_en }}">
                                                 </a>
                                                 <div class="employee-card-identity">
                                                     <div class="d-flex align-items-center flex-wrap gap-1">
                                                         <a class="fw-bold fs-14" href="{% url 'employee_detail' employee.id %}">
-                                                            {{ employee.prefix_en }} {{ employee.full_name_en }}
+                                                            {{ employee.profile.prefix_en }} {{ employee.full_name_en }}
                                                         </a>
-                                                        {% if employee.nationality %}
-                                                        <span class="badge bg-light text-dark">{{ employee.nationality.name }}</span>
+                                                        {% if employee.profile.nationality %}
+                                                        <span class="badge bg-light text-dark">{{ employee.profile.nationality.name }}</span>
                                                         {% endif %}
                                                     </div>
                                                     <div class="text-muted small mt-1">
-                                                        {{ employee.title_th }} {{ employee.name_th }}
-                                                        <span class="fst-italic">({{ employee.job_position|default:"-" }})</span>
+                                                        {{ employee.profile.title_th }} {{ employee.profile.name_th }}
+                                                        <span class="fst-italic">({{ employee.profile.job_position|default:"-" }})</span>
                                                     </div>
                                                     <div class="mt-1">
                                                         Employer:
@@ -254,7 +254,7 @@
                                                     </div>
                                                     <div class="employee-fact">
                                                         <span class="employee-fact-label">Visa</span>
-                                                        <span class="employee-fact-value">{{ employee.visa_type|default:"-" }}</span>
+                                                        <span class="employee-fact-value">{{ employee.profile.visa_type|default:"-" }}</span>
                                                         {% if employee.visa_expiry_date %}
                                                         <span class="employee-fact-sub {% if employee.visa_status == 'expired' %}text-danger{% elif employee.visa_status == 'expiring_soon' %}text-warning{% else %}text-success{% endif %}">
                                                             Expires: {{ employee.visa_expiry_date }}

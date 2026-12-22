@@ -52,14 +52,21 @@
     .emp-badge.danger { background: #fdeaea; color: #c03131; }
     .emp-badge.info { background: #e8f1ff; color: #2563eb; }
 
-    .emp-actions { display: inline-flex; gap: 2px; }
-    .emp-actions a {
-        width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
-        border-radius: 7px; color: #6b7280; transition: background .12s ease, color .12s ease;
+    .emp-actions { display: inline-flex; align-items: center; gap: 5px; }
+    .emp-actions > a,
+    .emp-actions .emp-workflow-toggle {
+        width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center;
+        border-radius: 8px; color: #6b7280; background: #f8fafc; border: 1px solid #eceef2;
+        transition: background .13s ease, color .13s ease, border-color .13s ease, transform .13s ease;
     }
-    .emp-actions a:hover { background: #f1f3f7; color: #f59e0b; }
-    .emp-actions a.danger:hover { background: #fdeaea; color: #c03131; }
+    .emp-actions > a:hover,
+    .emp-actions .emp-workflow-toggle:hover,
+    .emp-actions .emp-workflow-toggle.show {
+        background: #fff7e6; color: #f59e0b; border-color: #f4d58a; transform: translateY(-1px);
+    }
+    .emp-actions > a.danger:hover { background: #fdeaea; color: #c03131; border-color: #f2b8b8; }
     .emp-actions i { font-size: 16px; }
+    .emp-actions .emp-workflow-dropdown { display: inline-flex; }
 
     .emp-wf-mini { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
     .emp-wf-mini-badge {
@@ -105,14 +112,14 @@
                         <td>
                             <div class="emp-user">
                                 <a href="javascript:void(0);" onclick="openEmployeePreview('{{ employee.id }}')">
-                                    <img src="{% if employee.photo %}{{ employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                                    <img src="{% if employee.profile.photo %}{{ employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
                                         alt="{{ employee.full_name_en }}">
                                 </a>
                                 <div class="emp-truncate">
                                     <a class="emp-name" href="{% url 'employee_update' employee.id %}">
-                                        {{ employee.prefix_en }} {{ employee.full_name_en }}
+                                        {{ employee.profile.prefix_en }} {{ employee.full_name_en }}
                                     </a>
-                                    <span class="emp-sub">{{ employee.title_th }} {{ employee.name_th }}{% if employee.job_position %} · {{ employee.job_position }}{% endif %}</span>
+                                    <span class="emp-sub">{{ employee.profile.title_th }} {{ employee.profile.name_th }}{% if employee.profile.job_position %} · {{ employee.profile.job_position }}{% endif %}</span>
                                     {% with emp_workflows=employee_workflow_map|get_item:employee.id %}
                                     {% if emp_workflows %}
                                     <span class="emp-wf-mini">
@@ -134,7 +141,7 @@
                             {% else %}
                             <span class="text-muted">-</span>
                             {% endif %}
-                            {% if employee.nationality %}<span class="emp-sub">{{ employee.nationality.name }}</span>{% endif %}
+                            {% if employee.profile.nationality %}<span class="emp-sub">{{ employee.profile.nationality.name }}</span>{% endif %}
                         </td>
                         <td>
                             <div>{{ employee.passport_number|default:"-" }}</div>
@@ -145,7 +152,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            <div>{{ employee.visa_type|default:"-" }}</div>
+                            <div>{{ employee.profile.visa_type|default:"-" }}</div>
                             {% if employee.visa_expiry_date %}
                             <span class="emp-chip {% if employee.visa_status == 'expired' %}bad{% elif employee.visa_status == 'expiring_soon' %}warn{% else %}ok{% endif %}">
                                 {{ employee.visa_expiry_date|date:"d M Y" }}

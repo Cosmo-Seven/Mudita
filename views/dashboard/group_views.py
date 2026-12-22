@@ -34,7 +34,7 @@ def independent_group_list(request):
     )
     available_employees = (
         EmployeeModel.objects.filter(is_deleted=False, team__isnull=True)
-        .select_related("employer")
+        .select_related("employer", "employee_details", "employee_details__nationality")
         .order_by("employer__name_en", "full_name_en")
     )
     return render(
@@ -55,7 +55,7 @@ def employer_group_list(request, employer_id):
     )
     employer_employees = EmployeeModel.objects.filter(
         employer=employer, is_deleted=False
-    ).select_related("employer", "nationality")
+    ).select_related("employer", "employee_details", "employee_details__nationality")
     employees = employer_employees
 
     filters = {
@@ -76,7 +76,7 @@ def employer_group_list(request, employer_id):
     if filters["search"]:
         employees = employees.filter(
             Q(full_name_en__icontains=filters["search"])
-            | Q(name_th__icontains=filters["search"])
+            | Q(employee_details__name_th__icontains=filters["search"])
             | Q(passport_number__icontains=filters["search"])
         )
     if filters["nationality"]:
@@ -86,7 +86,9 @@ def employer_group_list(request, employer_id):
             messages.error(request, "Select a valid nationality.")
             filters["nationality"] = ""
         else:
-            employees = employees.filter(nationality_id=filters["nationality"])
+            employees = employees.filter(
+                employee_details__nationality_id=filters["nationality"]
+            )
     if filters["pink_card"] == "yes":
         employees = (
             employees.exclude(pink_card_number__isnull=True)
@@ -101,16 +103,16 @@ def employer_group_list(request, employer_id):
         )
     if filters["passport_country"] == "myanmar":
         employees = employees.filter(
-            Q(nationality__name__icontains="Myanmar")
-            | Q(nationality__name__icontains="Burma")
-            | Q(nationality__country_code__iexact="MM")
-            | Q(nationality__country_code__iexact="MMR")
+            Q(employee_details__nationality__name__icontains="Myanmar")
+            | Q(employee_details__nationality__name__icontains="Burma")
+            | Q(employee_details__nationality__country_code__iexact="MM")
+            | Q(employee_details__nationality__country_code__iexact="MMR")
         )
     elif filters["passport_country"] == "cambodia":
         employees = employees.filter(
-            Q(nationality__name__icontains="Cambodia")
-            | Q(nationality__country_code__iexact="KH")
-            | Q(nationality__country_code__iexact="KHM")
+            Q(employee_details__nationality__name__icontains="Cambodia")
+            | Q(employee_details__nationality__country_code__iexact="KH")
+            | Q(employee_details__nationality__country_code__iexact="KHM")
         )
     address_filters = {
         f"addresses__{field}": filters[field]

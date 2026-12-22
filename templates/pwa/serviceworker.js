@@ -1,6 +1,6 @@
 console.log("SERVICE WORKER LOADED");
 
-const CACHE_NAME = "mudita-v1";
+const CACHE_NAME = "mudita-v2";
 const OFFLINE_URL = "/static/offline.html";
 const OFFLINE_IMAGE = "/static/dashboard/images/offline.png";
 
@@ -79,37 +79,35 @@ self.addEventListener("notificationclick", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  const url = new URL(request.url);
 
-  if (
-    request.method !== "GET" ||
-    !request.url.startsWith("http")
-  ) {
+  if (request.method !== "GET" || url.origin !== self.location.origin) {
     return;
   }
 
-  if (request.mode === "navigate") {
+  const STATIC_DESTINATIONS = ["style", "script", "image", "font"];
+  const isStaticAsset = STATIC_DESTINATIONS.includes(request.destination);
+
+  // HTML pages, htmx partials and dynamic dashboard data must always come
+  // fresh from the network. Cache-first here was why newly created/updated
+  // rows only appeared after a manual browser refresh (the htmx-boost
+  // navigation is an AJAX GET, not a real navigation request).
+  if (request.mode === "navigate" || !isStaticAsset) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (!response || response.status !== 200) {
-            return response;
-          }
-
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, clone).catch(() => { });
-          });
-
-          return response;
-        })
-        .catch(async () => {
+      fetch(request).catch(async () => {
+        if (request.mode === "navigate") {
           const cached = await caches.match(request);
           return cached || caches.match(OFFLINE_URL);
-        })
+        }
+        if (request.destination === "image") {
+          return caches.match(OFFLINE_IMAGE);
+        }
+      })
     );
     return;
   }
 
+  // Only static assets (css, js, fonts, images) use cache-first.
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
@@ -127,11 +125,9 @@ self.addEventListener("fetch", (event) => {
 
           return response;
         })
-        .catch(async () => {
-          if (request.destination === "image") {
-            return caches.match(OFFLINE_IMAGE);
-          }
-        });
+        .catch(async () =>
+          request.destination === "image" ? caches.match(OFFLINE_IMAGE) : undefined
+        );
     })
   );
 });

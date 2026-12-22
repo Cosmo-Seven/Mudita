@@ -44,7 +44,6 @@ class NinetyDayReportHistoryTests(TestCase):
             {
                 "full_name_en": employee.full_name_en,
                 "status": "active",
-                "phone": "",
                 "report_90day_new_date": raw_date,
             },
         )
@@ -95,12 +94,23 @@ class NinetyDayReportHistoryTests(TestCase):
         self.assertContains(response, "02 Feb 2025")
         self.assertContains(response, "90 Day Report History")
 
+    def test_partial_update_preserves_profile_fields(self):
+        employee = self._employee("Worker with profile")
+        employee.profile.phone = "0812345678"
+        employee.profile.save()
+
+        self._add_report_date(employee, "2026-03-10")
+
+        employee.profile.refresh_from_db()
+        self.assertEqual(employee.profile.phone, "0812345678")
+
     def test_import_creates_unlimited_report_records(self):
         rows = [
             {
                 "row_number": 2,
                 "data": {
                     "full_name_en": "Imported Worker",
+                    "prefix_en": "Ms.",
                     "report_90day_date": date(2026, 3, 1) + timedelta(days=90),
                     "_90day_reports": [date(2025, 12, 1), date(2026, 3, 1)],
                 },
@@ -114,6 +124,7 @@ class NinetyDayReportHistoryTests(TestCase):
         self.assertEqual(len(created), 1)
         self.assertEqual(errors, [])
         employee = EmployeeModel.objects.get(full_name_en="Imported Worker")
+        self.assertEqual(employee.profile.prefix_en, "Ms.")
         self.assertEqual(employee.report_90day_records.count(), 2)
         self.assertEqual(
             employee.report_90day_date, date(2026, 3, 1) + timedelta(days=90)

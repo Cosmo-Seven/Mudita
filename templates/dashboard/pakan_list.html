@@ -66,11 +66,11 @@
                             <tr>
                                 <td>
                                     <div class="pakan-user">
-                                        <img src="{% if employee.photo %}{{ employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                                        <img src="{% if employee.profile.photo %}{{ employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
                                             alt="{{ employee.full_name_en }}">
                                         <div>
-                                            <span class="pakan-name">{{ employee.prefix_en }} {{ employee.full_name_en }}</span>
-                                            <span class="pakan-sub">{{ employee.title_th }} {{ employee.name_th }}</span>
+                                            <span class="pakan-name">{{ employee.profile.prefix_en }} {{ employee.full_name_en }}</span>
+                                            <span class="pakan-sub">{{ employee.profile.title_th }} {{ employee.profile.name_th }}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -81,7 +81,7 @@
                                     {% else %}<span class="text-muted">-</span>{% endif %}
                                 </td>
                                 <td>{{ employee.pakan_number|default:"-" }}</td>
-                                <td>{{ employee.pakan_expiry_date|date:"d M Y"|default:"-" }}</td>
+                                <td>{{ employee.profile.pakan_expiry_date|date:"d M Y"|default:"-" }}</td>
                                 <td>
                                     {% if not employee.pakan_number %}
                                     <span class="badge bg-secondary">{% translate 'pakan_missing' request.session.language %}</span>

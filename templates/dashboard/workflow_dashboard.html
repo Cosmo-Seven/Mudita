@@ -188,6 +188,22 @@
         }
     });
 
+    document.body.addEventListener('workflowEmployeeRemoved', function () {
+        workflowEmployersToReopen = Array.from(
+            document.querySelectorAll('.workflow-employer-employees')
+        )
+            .filter((container) => container.style.display !== 'none')
+            .map((container) => container.id.replace('employer-employees-', ''));
+
+        const fragmentUrl = new URL(window.location.href);
+        fragmentUrl.searchParams.set('_workflow_fragment', 'dashboard');
+        htmx.ajax('GET', `${fragmentUrl.pathname}${fragmentUrl.search}`, {
+            target: '#workflowDashboardContent',
+            swap: 'outerHTML',
+            pushUrl: false,
+        });
+    });
+
     document.body.addEventListener('htmx:afterSwap', function (event) {
         const target = event.detail.target;
         if (!target || target.id !== 'workflowDashboardContent' || !workflowEmployersToReopen.length) {
@@ -442,6 +458,7 @@
                 .then(html => {
                     container.innerHTML = html;
                     container.dataset.loaded = "true";
+                    if (window.htmx) htmx.process(container);
                     if (window.feather) feather.replace();
                 });
         }

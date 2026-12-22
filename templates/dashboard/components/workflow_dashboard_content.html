@@ -112,17 +112,23 @@
             <input type="checkbox" class="form-check-input">
             <i class="ti ti-building"></i>
             <div class="flex-grow-1">
+                {% if employer.is_unassigned %}
+                <span class="fw-bold text-warning">{{ employer.name_en }}</span>
+                {% else %}
                 <a href="{% url 'employer_detail' employer.id %}" class="fw-bold text-warning">{{ employer.name_en }}</a>
+                {% endif %}
                 <div class="text-muted small">{{ employer.employer_id_number|default:"" }}</div>
             </div>
             <span class="badge bg-light text-dark">{{ employer.total_count }} {% translate 'total' request.session.language %}</span>
             <span class="badge bg-danger-transparent text-danger">{{ employer.pending_count }} {% translate 'pending' request.session.language %}</span>
             <span class="badge bg-success-transparent text-success">{{ employer.done_count }} {% translate 'done' request.session.language %}</span>
             <span class="badge bg-secondary-transparent">{{ employer.cancel_count }} {% translate 'cancel' request.session.language %}</span>
+            {% if not employer.is_unassigned %}
             <button class="btn btn-sm btn-warning" onclick="openAddEmployeeModal('{{ workflow_type.code }}', '{{ employer.id }}')">
                 +{% translate 'add' request.session.language %}
             </button>
             <button class="btn btn-sm btn-outline-success">{% translate 'import' request.session.language %}</button>
+            {% endif %}
             <button class="btn btn-sm btn-light workflow-expand-toggle"
                 onclick="toggleEmployerRow(this, '{{ employer.id }}', '{{ workflow_type.code }}')">
                 <i class="ti ti-chevron-down"></i>

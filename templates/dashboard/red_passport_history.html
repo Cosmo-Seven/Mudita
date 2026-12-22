@@ -8,7 +8,7 @@
         <div class="page-header">
             <div class="page-title">
                 <h4 class="fw-bold">{% translate 'red_passport_history' request.session.language %}</h4>
-                <h6>{{ employee.prefix_en }} {{ employee.full_name_en }}
+                <h6>{{ employee.profile.prefix_en }} {{ employee.full_name_en }}
                     {% if employee.employee_number %} · {{ employee.employee_number }}{% endif %}</h6>
             </div>
             <div class="page-btn">

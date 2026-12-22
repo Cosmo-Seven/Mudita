@@ -364,6 +364,39 @@
             htmx.trigger(filterForm, 'submit');
         };
     </script>
+    <script>
+        (function () {
+            var countsUrl = "{% url 'admin_notification_counts' %}";
+
+            function updateAdminBadges() {
+                fetch(countsUrl, { headers: { "X-Requested-With": "XMLHttpRequest" } })
+                    .then(function (response) { return response.ok ? response.json() : null; })
+                    .then(function (data) {
+                        if (!data) return;
+
+                        var bell = document.getElementById("admin-noti-badge");
+                        if (bell) {
+                            bell.textContent = data.total;
+                            bell.classList.toggle("d-none", !data.total);
+                        }
+
+                        document.querySelectorAll("[data-noti-badge]").forEach(function (badge) {
+                            var count = data.counts[badge.dataset.notiBadge] || 0;
+                            badge.textContent = count;
+                            badge.classList.toggle("d-none", !count);
+                        });
+                    })
+                    .catch(function () { });
+            }
+
+            document.body.addEventListener("htmx:afterSettle", function (event) {
+                var target = event.detail && event.detail.target;
+                if (target && target.id === "main-body-wrapper") {
+                    updateAdminBadges();
+                }
+            });
+        })();
+    </script>
 </body>
 
 </html>

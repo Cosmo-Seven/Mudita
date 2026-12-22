@@ -12,6 +12,15 @@
         flex: 1;
         overflow-y: auto;
     }
+
+    #sidebar-menu ul li a {
+        display: flex;
+        align-items: center;
+    }
+
+    #sidebar-menu .sidebar-noti-badge {
+        margin-left: auto;
+    }
 </style>
 <div class="sidebar {% if request.path == pos_url %}d-none{% endif %}" id="sidebar">
     <!-- Logo -->
@@ -50,6 +59,10 @@
                                 <span>
                                     {% translate item.label request.session.language %}
                                 </span>
+                                {% if item.badge is not None %}
+                                <span class="badge bg-danger rounded-pill sidebar-noti-badge{% if not item.badge %} d-none{% endif %}"
+                                    data-noti-badge="{{ item.url_name }}">{{ item.badge }}</span>
+                                {% endif %}
                             </a>
                         </li>
 

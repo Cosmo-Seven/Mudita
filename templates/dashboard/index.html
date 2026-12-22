@@ -6,135 +6,242 @@
 {% block title %}{% translate 'dashboard' request.session.language %}{% endblock %}
 
 {% block body %}
+<style>
+    .db-hero {
+        border-radius: 18px; padding: 24px 28px; margin-bottom: 16px; color: #fff;
+        background: linear-gradient(120deg, #f97316 0%, #fb923c 45%, #fdba74 100%);
+        box-shadow: 0 14px 34px rgba(249, 115, 22, .28); position: relative; overflow: hidden;
+    }
+    .db-hero::after {
+        content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px;
+        background: rgba(255, 255, 255, .12); border-radius: 50%;
+    }
+    .db-hero .db-hero-eyebrow { font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; opacity: .9; }
+    .db-hero h2 { font-weight: 800; margin: 4px 0 2px; }
+    .db-hero-sub { font-size: 13px; opacity: .92; }
+    .db-hero-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; position: relative; z-index: 1; }
+    .db-hero-stat {
+        flex: 1 1 150px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .22);
+        border-radius: 12px; padding: 12px 16px; backdrop-filter: blur(3px);
+    }
+    .db-hero-stat b { display: block; font-size: 26px; font-weight: 800; line-height: 1.1; }
+    .db-hero-stat span { font-size: 12px; opacity: .95; }
+
+    .db-kpi { border-radius: 14px; padding: 16px; height: 100%; background: #fff; border: 1px solid #eef0f4; box-shadow: 0 6px 18px rgba(15, 23, 42, .05); }
+    .db-kpi .db-kpi-top { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; margin-bottom: 10px; }
+    .db-kpi .db-kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: #8a94a6; font-weight: 600; }
+    .db-kpi .db-kpi-value { font-size: 26px; font-weight: 800; color: #1f2937; line-height: 1.15; }
+    .db-kpi .db-kpi-note { font-size: 12px; color: #8a94a6; }
+    .db-kpi-bar { height: 5px; border-radius: 999px; background: #eef0f4; margin-top: 12px; overflow: hidden; }
+    .db-kpi-bar > span { display: block; height: 100%; border-radius: 999px; }
+    .kpi-orange { background: #fff1e3; color: #f97316; } .kpi-indigo { background: #ece9fe; color: #6366f1; }
+    .kpi-amber { background: #fef4e2; color: #d97706; } .kpi-green { background: #e6f7ef; color: #16a34a; }
+    .kpi-cyan { background: #e2f5f7; color: #0891b2; } .kpi-rose { background: #fde9ec; color: #e11d48; }
+    .bar-orange { background: #f97316; } .bar-indigo { background: #6366f1; } .bar-amber { background: #d97706; }
+    .bar-green { background: #16a34a; } .bar-cyan { background: #0891b2; } .bar-rose { background: #e11d48; }
+    .db-card-title { font-size: 15px; font-weight: 700; color: #1f2937; margin: 0; }
+    .db-card-sub { font-size: 12px; color: #8a94a6; }
+    .db-activity-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f3f7; }
+    .db-activity-dot { width: 9px; height: 9px; border-radius: 50%; background: #f97316; margin-top: 6px; flex: 0 0 auto; }
+    .db-activity-item:last-child { border-bottom: 0; }
+
+    /* ---- Unified dashboard card styling + spacing ---- */
+    .content > .row { margin-bottom: 16px; }
+    .content > .row:last-child { margin-bottom: 0; }
+    .content .card {
+        border-radius: 16px; border: 1px solid #eef0f4; margin-bottom: 0;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+    }
+    .content .card .card-header {
+        padding: 16px 20px; background: transparent; border-bottom: 1px solid #f1f3f7;
+    }
+    .content .card .card-title {
+        font-size: 15px; font-weight: 700; color: #1f2937;
+        text-transform: none; letter-spacing: 0;
+    }
+    .content .card .table { margin-bottom: 0; }
+    .content .card .table thead th {
+        font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px;
+        color: #8a94a6; background: #fafbfc; border-bottom: 1px solid #eef0f4; white-space: nowrap;
+    }
+    .content .card .table tbody td { vertical-align: middle; border-color: #f1f3f7; }
+    .content .card .table tbody tr:last-child td { border-bottom: 0; }
+</style>
 <div class="page-wrapper">
     <div class="content">
-        <div class="page-header">
-            <div class="page-title">
-                <h4 class="fw-bold">{% translate 'dashboard' request.session.language %}</h4>
-                <h6>{% translate 'operational_overview' request.session.language %}</h6>
+        <div class="db-hero">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <div class="db-hero-eyebrow"><i class="ti ti-sparkles me-1"></i>{% translate 'dashboard' request.session.language %}</div>
+                    <h2>{% translate 'operational_overview' request.session.language %}</h2>
+                    <div class="db-hero-sub">{% translate 'operational_overview' request.session.language %}</div>
+                </div>
+                <div class="text-end">
+                    <div class="fw-bold">{{ today|date:"l d F Y" }}</div>
+                    <div class="db-hero-sub"><i class="ti ti-refresh"></i> {{ hero.actions_14d|intcomma }} {% translate 'active' request.session.language %}</div>
+                </div>
             </div>
-            <div class="page-btn d-flex flex-wrap gap-2">
-                {% if request.user|can:'add_employeemodel' %}
-                <a href="{% url 'employee_create' %}" class="btn btn-primary">
-                    <i class="ti ti-circle-plus me-1"></i>{% translate 'add_new_employee' request.session.language %}
-                </a>
-                {% endif %}
-                {% if request.user|can:'add_employermodel' %}
-                <a href="{% url 'employer_create' %}" class="btn btn-outline-primary">
-                    <i class="ti ti-building-store me-1"></i>{% translate 'add_new_employer' request.session.language %}
-                </a>
-                {% endif %}
+            <div class="db-hero-stats">
+                <div class="db-hero-stat"><b>{{ hero.finished_12m|intcomma }}</b><span>{% translate 'completed' request.session.language %}</span></div>
+                <div class="db-hero-stat"><b>{{ hero.nationalities|intcomma }}</b><span>{% translate 'nationality' request.session.language %}</span></div>
+                <div class="db-hero-stat"><b>{{ hero.tabs_in_progress|intcomma }}</b><span>{% translate 'in_progress' request.session.language %}</span></div>
+                <div class="db-hero-stat"><b>{{ hero.actions_14d|intcomma }}</b><span>{% translate 'view_all' request.session.language %}</span></div>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <a href="{% url 'employer_list' %}" class="w-100 text-decoration-none text-white">
-                    <div class="dash-count bg-primary">
-                        <div class="dash-counts">
-                            <h4 class="mb-1">{{ stats.employer_count|intcomma }}</h4>
-                            <p class="text-white mb-0">{% translate 'employers' request.session.language %}</p>
-                            <small class="text-white-50">{{ stats.employer_active|intcomma }} {% translate 'active' request.session.language %}</small>
-                        </div>
-                        <div class="dash-imgs">
-                            <i class="ti ti-building-store"></i>
-                        </div>
-                    </div>
-                </a>
+        <div class="row g-3">
+            <div class="col-xl-3 col-md-6 col-12">
+                <a href="{% url 'employee_list' %}" class="text-decoration-none">
+                <div class="db-kpi">
+                    <div class="db-kpi-top kpi-orange"><i class="ti ti-users"></i></div>
+                    <div class="db-kpi-label">{% translate 'employees' request.session.language %}</div>
+                    <div class="db-kpi-value">{{ kpi.workforce|intcomma }}</div>
+                    <div class="db-kpi-note">+{{ kpi.workforce_new|intcomma }} {% translate 'active' request.session.language %}</div>
+                    <div class="db-kpi-bar"><span class="bar-orange" style="width:78%"></span></div>
+                </div></a>
             </div>
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <a href="{% url 'employee_list' %}" class="w-100 text-decoration-none text-white">
-                    <div class="dash-count das1 bg-cyan-900">
-                        <div class="dash-counts">
-                            <h4 class="mb-1">{{ stats.employee_count|intcomma }}</h4>
-                            <p class="text-white mb-0">{% translate 'employees' request.session.language %}</p>
-                            <small class="text-white-50">{{ stats.employee_active|intcomma }} {% translate 'active' request.session.language %}</small>
-                        </div>
-                        <div class="dash-imgs">
-                            <i class="ti ti-users"></i>
-                        </div>
-                    </div>
-                </a>
+            <div class="col-xl-3 col-md-6 col-12">
+                <a href="{% url 'employer_list' %}" class="text-decoration-none">
+                <div class="db-kpi">
+                    <div class="db-kpi-top kpi-indigo"><i class="ti ti-building-store"></i></div>
+                    <div class="db-kpi-label">{% translate 'employers' request.session.language %}</div>
+                    <div class="db-kpi-value">{{ kpi.employers|intcomma }}</div>
+                    <div class="db-kpi-note">{{ kpi.employers_with_workers|intcomma }} {% translate 'active' request.session.language %}</div>
+                    <div class="db-kpi-bar"><span class="bar-indigo" style="width:62%"></span></div>
+                </div></a>
             </div>
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <a href="{% url 'workflow_notification' %}" class="w-100 text-decoration-none text-white">
-                    <div class="dash-count das2 bg-dark">
-                        <div class="dash-counts">
-                            <h4 class="mb-1">{{ stats.workflow_in_progress|intcomma }}</h4>
-                            <p class="text-white mb-0">{% translate 'in_progress' request.session.language %}</p>
-                            <small class="text-white-50">{{ stats.workflow_finished|intcomma }} {% translate 'completed' request.session.language %}</small>
-                        </div>
-                        <div class="dash-imgs">
-                            <i class="ti ti-chart-bar"></i>
-                        </div>
-                    </div>
-                </a>
+            <div class="col-xl-3 col-md-6 col-12">
+                <a href="{% url 'workflow_job_list' %}" class="text-decoration-none">
+                <div class="db-kpi">
+                    <div class="db-kpi-top kpi-amber"><i class="ti ti-loader"></i></div>
+                    <div class="db-kpi-label">{% translate 'in_progress' request.session.language %}</div>
+                    <div class="db-kpi-value">{{ kpi.wip|intcomma }}</div>
+                    <div class="db-kpi-note">{{ kpi.wip_tabs }} {% translate 'workflows' request.session.language %}</div>
+                    <div class="db-kpi-bar"><span class="bar-amber" style="width:55%"></span></div>
+                </div></a>
             </div>
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <a href="{% url 'user_list' %}" class="w-100 text-decoration-none text-white">
-                    <div class="dash-count das3 bg-success">
-                        <div class="dash-counts">
-                            <h4 class="mb-1">{{ stats.user_count|intcomma }}</h4>
-                            <p class="text-white mb-0">{% translate 'users' request.session.language %}</p>
-                            <small class="text-white-50">{% translate 'active_accounts' request.session.language %}</small>
-                        </div>
-                        <div class="dash-imgs">
-                            <i class="ti ti-shield-up"></i>
-                        </div>
-                    </div>
-                </a>
+            <div class="col-xl-3 col-md-6 col-12">
+                <a href="{% url 'workflow_job_list' %}" class="text-decoration-none">
+                <div class="db-kpi">
+                    <div class="db-kpi-top kpi-green"><i class="ti ti-circle-check"></i></div>
+                    <div class="db-kpi-label">{% translate 'completed' request.session.language %}</div>
+                    <div class="db-kpi-value">{{ kpi.finished_month|intcomma }}</div>
+                    <div class="db-kpi-note">{{ kpi.finished_last_month|intcomma }} {% translate 'completed' request.session.language %}</div>
+                    <div class="db-kpi-bar"><span class="bar-green" style="width:70%"></span></div>
+                </div></a>
             </div>
-        </div>
-
-        <div class="row">
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <div class="card dash-widget w-100">
-                    <div class="card-body">
-                        <p class="mb-1 text-muted">{% translate 'registration_pending' request.session.language %}</p>
-                        <h5 class="mb-0">{{ stats.employee_pending|intcomma }}</h5>
-                    </div>
-                </div>
+            <div class="col-xl-3 col-md-6 col-12">
+                <a href="{% url 'workflow_job_list' %}" class="text-decoration-none">
+                <div class="db-kpi">
+                    <div class="db-kpi-top kpi-cyan"><i class="ti ti-calendar-event"></i></div>
+                    <div class="db-kpi-label">{% translate 'appointments' request.session.language %}</div>
+                    <div class="db-kpi-value">{{ kpi.appointments_7d|intcomma }}</div>
+                    <div class="db-kpi-note">{% translate 'active' request.session.language %}</div>
+                    <div class="db-kpi-bar"><span class="bar-cyan" style="width:40%"></span></div>
+                </div></a>
             </div>
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <div class="card dash-widget dash1 w-100">
-                    <div class="card-body">
-                        <p class="mb-1 text-muted">{% translate 'renewal_pending' request.session.language %}</p>
-                        <h5 class="mb-0">{{ stats.employee_renewal|intcomma }}</h5>
-                    </div>
-                </div>
+            <div class="col-xl-3 col-md-6 col-12">
+                <a href="{% url 'employee_list' %}?report_due=1" class="text-decoration-none">
+                <div class="db-kpi">
+                    <div class="db-kpi-top kpi-rose"><i class="ti ti-clock-exclamation"></i></div>
+                    <div class="db-kpi-label">{% translate '90day_report_due' request.session.language %}</div>
+                    <div class="db-kpi-value">{{ kpi.reports_due_15d|intcomma }}</div>
+                    <div class="db-kpi-note">{% translate 'active' request.session.language %}</div>
+                    <div class="db-kpi-bar"><span class="bar-rose" style="width:30%"></span></div>
+                </div></a>
             </div>
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <div class="card dash-widget dash2 w-100">
-                    <div class="card-body">
-                        <p class="mb-1 text-muted">{% translate 'terminated' request.session.language %}</p>
-                        <h5 class="mb-0">{{ stats.employee_terminated|intcomma }}</h5>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-3 col-sm-6 col-12 d-flex">
-                <div class="card dash-widget dash3 w-100">
-                    <div class="card-body">
-                        <p class="mb-1 text-muted">{% translate '90day_report_overdue' request.session.language %}</p>
-                        <h5 class="mb-0">{{ alerts.report_90day_overdue|intcomma }}</h5>
-                    </div>
-                </div>
+            <div class="col-xl-6 col-md-6 col-12">
+                <a href="{% url 'employee_list' %}" class="text-decoration-none">
+                <div class="db-kpi">
+                    <div class="db-kpi-top kpi-orange"><i class="ti ti-file-invoice"></i></div>
+                    <div class="db-kpi-label">{% translate 'document_alerts' request.session.language %}</div>
+                    <div class="db-kpi-value">{{ kpi.docs_expiring_30d|intcomma }}</div>
+                    <div class="db-kpi-note">{% translate 'passport' request.session.language %} / {% translate 'visa' request.session.language %} / {% translate 'work_permit' request.session.language %}</div>
+                </div></a>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-xl-7 col-sm-12 col-12 d-flex">
-                <div class="card flex-fill">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="card-title mb-0">{% translate 'new_employees' request.session.language %}</h5>
-                        <a href="{% url 'employee_list' %}" class="fs-13 fw-medium">{% translate 'view_all' request.session.language %}</a>
+        <div class="row g-3">
+            <div class="col-xl-8 col-12">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="db-card-title"><i class="ti ti-chart-bar me-1"></i>{% translate 'workflows' request.session.language %}</h5>
+                        <div class="db-card-sub">{% translate 'operational_overview' request.session.language %}</div>
                     </div>
-                    <div class="card-body pb-0">
-                        <div id="employee_month_chart"></div>
+                    <div class="card-body"><div id="chart_finished_month"></div></div>
+                </div>
+            </div>
+            <div class="col-xl-4 col-12">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="db-card-title"><i class="ti ti-arrows-diff me-1"></i>{% translate 'new_employees' request.session.language %}</h5>
+                        <div class="db-card-sub">{% translate 'employees' request.session.language %}</div>
+                    </div>
+                    <div class="card-body"><div id="chart_new_vs_out"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-xl-7 col-12">
+                <div class="card h-100">
+                    <div class="card-header"><h5 class="db-card-title"><i class="ti ti-list-numbers me-1"></i>{% translate 'workflows' request.session.language %}</h5><div class="db-card-sub">{% translate 'in_progress' request.session.language %}</div></div>
+                    <div class="card-body"><div id="chart_wip"></div></div>
+                </div>
+            </div>
+            <div class="col-xl-5 col-12">
+                <div class="card h-100">
+                    <div class="card-header"><h5 class="db-card-title"><i class="ti ti-flag me-1"></i>{% translate 'nationality' request.session.language %}</h5></div>
+                    <div class="card-body"><div id="chart_nationality"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-xl-6 col-12">
+                <div class="card h-100">
+                    <div class="card-header"><h5 class="db-card-title"><i class="ti ti-calendar-stats me-1"></i>{% translate 'document_alerts' request.session.language %}</h5></div>
+                    <div class="card-body"><div id="chart_doc_expiry"></div></div>
+                </div>
+            </div>
+            <div class="col-xl-6 col-12">
+                <div class="card h-100">
+                    <div class="card-header"><h5 class="db-card-title"><i class="ti ti-trophy me-1"></i>{% translate 'employers' request.session.language %}</h5></div>
+                    <div class="card-body"><div id="chart_top_employers"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-xl-8 col-12">
+                <div class="card h-100">
+                    <div class="card-header"><h5 class="db-card-title"><i class="ti ti-activity me-1"></i>{% translate 'active' request.session.language %}</h5><div class="db-card-sub">14 {% translate 'days' request.session.language %}</div></div>
+                    <div class="card-body"><div id="chart_activity"></div></div>
+                </div>
+            </div>
+            <div class="col-xl-4 col-12">
+                <div class="card h-100">
+                    <div class="card-header"><h5 class="db-card-title"><i class="ti ti-history me-1"></i>{% translate 'recent_employees' request.session.language %}</h5></div>
+                    <div class="card-body pt-2">
+                        {% for log in recent_activities %}
+                        <div class="db-activity-item">
+                            <div class="db-activity-dot"></div>
+                            <div class="flex-grow-1">
+                                <div class="fw-medium">{{ log.route_name|default:log.path }}</div>
+                                <div class="db-card-sub">{{ log.user_email|default:"system" }} &middot; {{ log.created_at|timesince }} {% translate 'ago' request.session.language %}</div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center py-3">{% translate 'no_data' request.session.language %}</p>
+                        {% endfor %}
                     </div>
                 </div>
             </div>
+        </div>
+
+        <div class="row g-3">
             <div class="col-xl-5 col-sm-12 col-12 d-flex">
-                <div class="card flex-fill default-cover mb-4">
+                <div class="card flex-fill default-cover">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h4 class="card-title mb-0">{% translate 'document_alerts' request.session.language %}</h4>
                     </div>
@@ -172,7 +279,7 @@
             </div>
         </div>
 
-        <div class="row">
+        <div class="row g-3">
             <div class="col-xl-6 col-12 d-flex">
                 <div class="card flex-fill">
                     <div class="card-header d-flex justify-content-between align-items-center">
@@ -254,9 +361,9 @@
             </div>
         </div>
 
-        <div class="row">
+        <div class="row g-3">
             <div class="col-12 d-flex">
-                <div class="card flex-fill default-cover mb-4">
+                <div class="card flex-fill default-cover">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h4 class="card-title mb-0">{% translate 'workflows' request.session.language %}</h4>
                         <a href="{% url 'workflow_job_list' %}" class="fs-13 fw-medium">{% translate 'view_all' request.session.language %}</a>
@@ -295,9 +402,9 @@
             </div>
         </div>
 
-        <div class="row">
+        <div class="row g-3">
             <div class="col-xl-6 col-12 d-flex">
-                <div class="card flex-fill default-cover mb-4">
+                <div class="card flex-fill default-cover">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h4 class="card-title mb-0">{% translate 'recent_employees' request.session.language %}</h4>
                         <a href="{% url 'employee_list' %}" class="fs-13 fw-medium">{% translate 'view_all' request.session.language %}</a>
@@ -331,7 +438,7 @@
                 </div>
             </div>
             <div class="col-xl-6 col-12 d-flex">
-                <div class="card flex-fill default-cover mb-4">
+                <div class="card flex-fill default-cover">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h4 class="card-title mb-0">{% translate 'recent_employers' request.session.language %}</h4>
                         <a href="{% url 'employer_list' %}" class="fs-13 fw-medium">{% translate 'view_all' request.session.language %}</a>
@@ -369,30 +476,93 @@
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function () {
+    var DASH = {
+        monthLabels: {{ month_labels|safe }},
+        finished: {{ finished_by_month|safe }},
+        newEmp: {{ new_by_month|safe }},
+        terminated: {{ terminated_by_month|safe }},
+        wipLabels: {{ wip_labels|safe }},
+        wipData: {{ wip_data|safe }},
+        natLabels: {{ nationality_labels|safe }},
+        natData: {{ nationality_data|safe }},
+        docExpiry: {{ doc_expiry|safe }},
+        topLabels: {{ top_emp_labels|safe }},
+        topData: {{ top_emp_data|safe }},
+        actLabels: {{ act_labels|safe }},
+        actData: {{ act_data|safe }}
+    };
+    function renderDashboardCharts() {
         if (typeof ApexCharts === "undefined") return;
-        var el = document.querySelector("#employee_month_chart");
-        if (!el) return;
-        new ApexCharts(el, {
-            chart: { type: "bar", height: 280, toolbar: { show: false } },
-            series: [{ name: "Employees", data: {{ chart_data|safe }} }],
-            xaxis: { categories: {{ chart_labels|safe }} },
-            colors: ["#FF9F43"],
-            dataLabels: { enabled: false },
-            plotOptions: { bar: { borderRadius: 4, columnWidth: "45%" } }
-        }).render();
-    });
-    document.body.addEventListener("htmx:afterSettle", function () {
-        var el = document.querySelector("#employee_month_chart");
-        if (!el || typeof ApexCharts === "undefined" || el.querySelector("svg")) return;
-        new ApexCharts(el, {
-            chart: { type: "bar", height: 280, toolbar: { show: false } },
-            series: [{ name: "Employees", data: {{ chart_data|safe }} }],
-            xaxis: { categories: {{ chart_labels|safe }} },
-            colors: ["#FF9F43"],
-            dataLabels: { enabled: false },
-            plotOptions: { bar: { borderRadius: 4, columnWidth: "45%" } }
-        }).render();
-    });
+        function draw(id, options) {
+            var el = document.querySelector(id);
+            if (!el || el.querySelector(".apexcharts-canvas")) return;
+            new ApexCharts(el, options).render();
+        }
+        draw("#chart_finished_month", {
+            chart: { type: "bar", height: 300, toolbar: { show: false }, stacked: true },
+            series: [
+                { name: "{{ 'completed' }}", data: DASH.finished },
+                { name: "{{ 'in_progress' }}", data: DASH.newEmp }
+            ],
+            xaxis: { categories: DASH.monthLabels },
+            colors: ["#f97316", "#6366f1"], dataLabels: { enabled: false },
+            plotOptions: { bar: { borderRadius: 4, columnWidth: "45%" } },
+            legend: { position: "bottom" }
+        });
+        draw("#chart_new_vs_out", {
+            chart: { type: "area", height: 300, toolbar: { show: false } },
+            series: [
+                { name: "{{ 'new_employees' }}", data: DASH.newEmp },
+                { name: "{{ 'terminated' }}", data: DASH.terminated }
+            ],
+            xaxis: { categories: DASH.monthLabels },
+            colors: ["#16a34a", "#e11d48"], dataLabels: { enabled: false },
+            stroke: { curve: "smooth", width: 2 }, fill: { type: "gradient", opacity: 0.25 },
+            legend: { position: "bottom" }
+        });
+        draw("#chart_wip", {
+            chart: { type: "bar", height: 320, toolbar: { show: false } },
+            series: [{ name: "{{ 'in_progress' }}", data: DASH.wipData }],
+            xaxis: { categories: DASH.wipLabels },
+            colors: ["#f97316"], dataLabels: { enabled: false },
+            plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: "60%" } }
+        });
+        draw("#chart_nationality", {
+            chart: { type: "donut", height: 320 },
+            series: DASH.natData,
+            labels: DASH.natLabels,
+            colors: ["#f97316", "#16a34a", "#6366f1", "#0891b2", "#d97706", "#e11d48"],
+            legend: { position: "bottom" }
+        });
+        draw("#chart_doc_expiry", {
+            chart: { type: "bar", height: 300, toolbar: { show: false }, stacked: true },
+            series: [
+                { name: "{{ 'expired' }}", data: DASH.docExpiry.expired },
+                { name: "0-30", data: DASH.docExpiry.d30 },
+                { name: "31-60", data: DASH.docExpiry.d60 },
+                { name: "61-90", data: DASH.docExpiry.d90 }
+            ],
+            xaxis: { categories: DASH.docExpiry.labels },
+            colors: ["#e11d48", "#f97316", "#d97706", "#0891b2"], dataLabels: { enabled: false },
+            plotOptions: { bar: { borderRadius: 4, columnWidth: "50%" } },
+            legend: { position: "bottom" }
+        });
+        draw("#chart_top_employers", {
+            chart: { type: "bar", height: 300, toolbar: { show: false } },
+            series: [{ name: "{{ 'employees' }}", data: DASH.topData }],
+            xaxis: { categories: DASH.topLabels },
+            colors: ["#fb923c"], dataLabels: { enabled: false },
+            plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: "60%" } }
+        });
+        draw("#chart_activity", {
+            chart: { type: "area", height: 300, toolbar: { show: false } },
+            series: [{ name: "{{ 'active' }}", data: DASH.actData }],
+            xaxis: { categories: DASH.actLabels },
+            colors: ["#f97316"], dataLabels: { enabled: false },
+            stroke: { curve: "smooth", width: 2 }, fill: { type: "gradient", opacity: 0.3 }
+        });
+    }
+    document.addEventListener("DOMContentLoaded", renderDashboardCharts);
+    document.body.addEventListener("htmx:afterSettle", renderDashboardCharts);
 </script>
 {% endblock %}

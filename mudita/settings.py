@@ -70,6 +70,7 @@ TEMPLATES = [
                 "utils.routes.routes",
                 "utils.languages.languages",
                 "utils.sidebar.sidebar",
+                "utils.notifications.notifications",
             ],
         },
     },
@@ -181,8 +182,8 @@ EMPLOYEE_LOGIN_EMAIL_DOMAIN = env(
     "EMPLOYEE_LOGIN_EMAIL_DOMAIN", default="worker.mudita.local"
 )
 
-LOGIN_REDIRECT_URL = "/i8yawv3t/"
-ACCOUNT_LOGIN_REDIRECT_URL = "/i8yawv3t/"
+LOGIN_REDIRECT_URL = "/worker/profile/"
+ACCOUNT_LOGIN_REDIRECT_URL = "/worker/profile/"
 LOGOUT_REDIRECT_URL = "/"
 SOCIALACCOUNT_LOGIN_ON_GET = True
 SOCIALACCOUNT_PROVIDERS = {

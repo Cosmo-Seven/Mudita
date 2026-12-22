@@ -77,21 +77,21 @@
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'title_th' request.session.language %}</label>
                             <select class="select" name="title_th">
-                                <option value="Mr." {% if employee.title_th == 'Mr.' %}selected{% endif %}>Mr.</option>
-                                <option value="Mrs." {% if employee.title_th == 'Mrs.' %}selected{% endif %}>Mrs.</option>
-                                <option value="Ms." {% if employee.title_th == 'Ms.' %}selected{% endif %}>Ms.</option>
+                                <option value="Mr." {% if employee.profile.title_th == 'Mr.' %}selected{% endif %}>Mr.</option>
+                                <option value="Mrs." {% if employee.profile.title_th == 'Mrs.' %}selected{% endif %}>Mrs.</option>
+                                <option value="Ms." {% if employee.profile.title_th == 'Ms.' %}selected{% endif %}>Ms.</option>
                             </select></div>
                         </div>
                         <div class="col-lg-9"><div class="mb-3">
                             <label class="form-label">{% translate 'name_surname_th' request.session.language %}</label>
-                            <input type="text" name="name_th" value="{{ employee.name_th|default:'' }}" class="form-control"></div>
+                            <input type="text" name="name_th" value="{{ employee.profile.name_th|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'prefix_en' request.session.language %}</label>
                             <select class="select" name="prefix_en">
-                                <option value="Mr." {% if employee.prefix_en == 'Mr.' %}selected{% endif %}>Mr.</option>
-                                <option value="Mrs." {% if employee.prefix_en == 'Mrs.' %}selected{% endif %}>Mrs.</option>
-                                <option value="Ms." {% if employee.prefix_en == 'Ms.' %}selected{% endif %}>Ms.</option>
+                                <option value="Mr." {% if employee.profile.prefix_en == 'Mr.' %}selected{% endif %}>Mr.</option>
+                                <option value="Mrs." {% if employee.profile.prefix_en == 'Mrs.' %}selected{% endif %}>Mrs.</option>
+                                <option value="Ms." {% if employee.profile.prefix_en == 'Ms.' %}selected{% endif %}>Ms.</option>
                             </select></div>
                         </div>
                         <div class="col-lg-6"><div class="mb-3">
@@ -103,7 +103,7 @@
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'add_to_the_name_en' request.session.language %}</label>
-                            <input type="text" name="name_suffix_en" value="{{ employee.name_suffix_en|default:'' }}" class="form-control"></div>
+                            <input type="text" name="name_suffix_en" value="{{ employee.profile.name_suffix_en|default:'' }}" class="form-control"></div>
                         </div>
 
                         <div class="col-lg-3"><div class="mb-3">
@@ -140,7 +140,7 @@
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label text-danger">{% translate 'pakan_expiry_date' request.session.language %}</label>
-                            <input type="date" name="pakan_expiry_date" value="{{ employee.pakan_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
+                            <input type="date" name="pakan_expiry_date" value="{{ employee.profile.pakan_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
 
                         <div class="col-lg-4"><div class="mb-3">
@@ -187,7 +187,7 @@
                         <div class="col-lg-4">
                             <div class="photo-upload-box mb-3">
                                 <label class="form-label d-block">{% translate 'employee_photos' request.session.language %}</label>
-                                <img src="{% if employee.photo %}{{ employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                                <img src="{% if employee.profile.photo %}{{ employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
                                     alt="{{ employee.full_name_en }}"
                                     class="img-thumbnail rounded mb-2"
                                     style="width:140px;height:140px;object-fit:cover;">
@@ -198,34 +198,34 @@
                             <div class="row">
                                 <div class="col-lg-4"><div class="mb-3">
                                     <label class="form-label">{% translate 'height_cm' request.session.language %}</label>
-                                    <input type="number" step="0.1" name="height_cm" value="{{ employee.height_cm|default:'' }}" class="form-control"></div>
+                                    <input type="number" step="0.1" name="height_cm" value="{{ employee.profile.height_cm|default:'' }}" class="form-control"></div>
                                 </div>
                                 <div class="col-lg-4"><div class="mb-3">
                                     <label class="form-label">{% translate 'weight_kg' request.session.language %}</label>
-                                    <input type="number" step="0.1" name="weight_kg" value="{{ employee.weight_kg|default:'' }}" class="form-control"></div>
+                                    <input type="number" step="0.1" name="weight_kg" value="{{ employee.profile.weight_kg|default:'' }}" class="form-control"></div>
                                 </div>
                                 <div class="col-lg-4"><div class="mb-3">
                                     <label class="form-label">{% translate 'sex' request.session.language %}</label>
                                     <select class="select" name="gender">
-                                        <option value="male" {% if employee.gender == 'male' %}selected{% endif %}>
+                                        <option value="male" {% if employee.profile.gender == 'male' %}selected{% endif %}>
                                             {% translate 'male' request.session.language %}
                                         </option>
-                                        <option value="female" {% if employee.gender == 'female' %}selected{% endif %}>
+                                        <option value="female" {% if employee.profile.gender == 'female' %}selected{% endif %}>
                                             {% translate 'female' request.session.language %}
                                         </option>
                                     </select></div>
                                 </div>
                                 <div class="col-lg-4"><div class="mb-3">
                                     <label class="form-label">{% translate 'date_of_birth' request.session.language %}</label>
-                                    <input type="date" name="date_of_birth" value="{{ employee.date_of_birth|date:'Y-m-d' }}" class="form-control"></div>
+                                    <input type="date" name="date_of_birth" value="{{ employee.profile.date_of_birth|date:'Y-m-d' }}" class="form-control"></div>
                                 </div>
                                 <div class="col-lg-4"><div class="mb-3">
                                     <label class="form-label">{% translate 'fathers_name' request.session.language %}</label>
-                                    <input type="text" name="father_name" value="{{ employee.father_name|default:'' }}" class="form-control"></div>
+                                    <input type="text" name="father_name" value="{{ employee.profile.father_name|default:'' }}" class="form-control"></div>
                                 </div>
                                 <div class="col-lg-4"><div class="mb-3">
                                     <label class="form-label">{% translate 'mothers_name' request.session.language %}</label>
-                                    <input type="text" name="mother_name" value="{{ employee.mother_name|default:'' }}" class="form-control"></div>
+                                    <input type="text" name="mother_name" value="{{ employee.profile.mother_name|default:'' }}" class="form-control"></div>
                                 </div>
                             </div>
                         </div>
@@ -240,14 +240,14 @@
                     <div class="row">
                         <div class="col-lg-6"><div class="mb-3">
                             <label class="form-label">{% translate 'telephone_number' request.session.language %}</label>
-                            <input type="tel" name="phone" value="{{ employee.phone|default:'' }}" class="form-control"></div>
+                            <input type="tel" name="phone" value="{{ employee.profile.phone|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-6"><div class="mb-3">
                             <label class="form-label">{% translate 'nationality' request.session.language %}</label>
                             <select class="select" name="nationality">
                                 <option value="">-- {% translate 'select_nationality' request.session.language %} --</option>
                                 {% for n in nationalities %}
-                                <option value="{{ n.id }}" {% if employee.nationality_id == n.id %}selected{% endif %}>
+                                <option value="{{ n.id }}" {% if employee.profile.nationality_id == n.id %}selected{% endif %}>
                                     {{ n.name }}
                                 </option>
                                 {% endfor %}
@@ -295,59 +295,59 @@
                     <div class="row">
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'passport_issuance_location' request.session.language %}</label>
-                            <input type="text" name="passport_issue_place" value="{{ employee.passport_issue_place|default:'' }}" class="form-control"></div>
+                            <input type="text" name="passport_issue_place" value="{{ employee.profile.passport_issue_place|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label text-primary">{% translate 'passport_issuance_date' request.session.language %}</label>
-                            <input type="date" name="passport_issue_date" value="{{ employee.passport_issue_date|date:'Y-m-d' }}" class="form-control"></div>
+                            <input type="date" name="passport_issue_date" value="{{ employee.profile.passport_issue_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'visa_types' request.session.language %}</label>
-                            <input type="text" name="visa_type" value="{{ employee.visa_type|default:'' }}" class="form-control"></div>
+                            <input type="text" name="visa_type" value="{{ employee.profile.visa_type|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'visa_issuance_location' request.session.language %}</label>
-                            <input type="text" name="visa_issue_place" value="{{ employee.visa_issue_place|default:'' }}" class="form-control"></div>
+                            <input type="text" name="visa_issue_place" value="{{ employee.profile.visa_issue_place|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label text-primary">{% translate 'visa_stamp_date' request.session.language %}</label>
-                            <input type="date" name="visa_stamp_date" value="{{ employee.visa_stamp_date|date:'Y-m-d' }}" class="form-control"></div>
+                            <input type="date" name="visa_stamp_date" value="{{ employee.profile.visa_stamp_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label text-primary">{% translate 'visa_number' request.session.language %}</label>
-                            <input type="text" name="visa_number" value="{{ employee.visa_number|default:'' }}" class="form-control"></div>
+                            <input type="text" name="visa_number" value="{{ employee.profile.visa_number|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'job_position' request.session.language %}</label>
-                            <input type="text" name="job_position" value="{{ employee.job_position|default:'' }}" class="form-control"></div>
+                            <input type="text" name="job_position" value="{{ employee.profile.job_position|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'job_description' request.session.language %}</label>
-                            <input type="text" name="job_description" value="{{ employee.job_description|default:'' }}" class="form-control"></div>
+                            <input type="text" name="job_description" value="{{ employee.profile.job_description|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'ra_number_from_the_outsource_system' request.session.language %}</label>
-                            <input type="text" name="ra_number" value="{{ employee.ra_number|default:'' }}" class="form-control"></div>
+                            <input type="text" name="ra_number" value="{{ employee.profile.ra_number|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'application_number' request.session.language %}</label>
-                            <input type="text" name="application_number" value="{{ employee.application_number|default:'' }}" class="form-control"></div>
+                            <input type="text" name="application_number" value="{{ employee.profile.application_number|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'worker_code_employers_code' request.session.language %}</label>
-                            <input type="text" name="worker_employer_code" value="{{ employee.worker_employer_code|default:'' }}" class="form-control"></div>
+                            <input type="text" name="worker_employer_code" value="{{ employee.profile.worker_employer_code|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'worker_reference_number' request.session.language %}</label>
-                            <input type="text" name="worker_reference_number" value="{{ employee.worker_reference_number|default:'' }}" class="form-control"></div>
+                            <input type="text" name="worker_reference_number" value="{{ employee.profile.worker_reference_number|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'bank_name' request.session.language %}</label>
-                            <input type="text" name="bank_name" value="{{ employee.bank_name|default:'' }}" class="form-control"></div>
+                            <input type="text" name="bank_name" value="{{ employee.profile.bank_name|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
                             <label class="form-label">{% translate 'bank_account_number' request.session.language %}</label>
-                            <input type="text" name="bank_account_number" value="{{ employee.bank_account_number|default:'' }}" class="form-control"></div>
+                            <input type="text" name="bank_account_number" value="{{ employee.profile.bank_account_number|default:'' }}" class="form-control"></div>
                         </div>
                     </div>
                 </div>
@@ -360,11 +360,11 @@
                     <div class="row">
                         <div class="col-lg-6"><div class="mb-3">
                             <label class="form-label">{% translate 'types_of_insurance' request.session.language %}</label>
-                            <input type="text" name="insurance_type" value="{{ employee.insurance_type|default:'' }}" class="form-control"></div>
+                            <input type="text" name="insurance_type" value="{{ employee.profile.insurance_type|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-6"><div class="mb-3">
                             <label class="form-label">{% translate 'hospital_where_the_disease_was_diagnosed' request.session.language %}</label>
-                            <input type="text" name="diagnosed_hospital" value="{{ employee.diagnosed_hospital|default:'' }}" class="form-control"></div>
+                            <input type="text" name="diagnosed_hospital" value="{{ employee.profile.diagnosed_hospital|default:'' }}" class="form-control"></div>
                         </div>
                     </div>
                 </div>

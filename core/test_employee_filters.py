@@ -31,27 +31,30 @@ class EmployeeListFilterTests(TestCase):
         matching_employee = EmployeeModel.objects.create(
             employer=employer,
             created_by=self.user,
-            nationality=myanmar,
             full_name_en="Matching Employee",
             work_permit_expiry_date=date(2026, 12, 1),
             visa_expiry_date=date(2026, 11, 15),
         )
-        EmployeeModel.objects.create(
+        matching_employee.profile.nationality = myanmar
+        matching_employee.profile.save()
+        outside_employee = EmployeeModel.objects.create(
             employer=employer,
             created_by=self.user,
-            nationality=myanmar,
             full_name_en="Outside Expiry Range",
             work_permit_expiry_date=date(2027, 1, 1),
             visa_expiry_date=date(2026, 11, 15),
         )
-        EmployeeModel.objects.create(
+        outside_employee.profile.nationality = myanmar
+        outside_employee.profile.save()
+        other_employee = EmployeeModel.objects.create(
             employer=other_employer,
             created_by=self.user,
-            nationality=cambodia,
             full_name_en="Other Employee",
             work_permit_expiry_date=date(2026, 12, 1),
             visa_expiry_date=date(2026, 11, 15),
         )
+        other_employee.profile.nationality = cambodia
+        other_employee.profile.save()
 
         response = self.client.get(
             reverse("employee_list"),

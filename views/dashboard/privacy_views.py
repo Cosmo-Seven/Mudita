@@ -43,6 +43,12 @@ def account_deletion_request_list(request):
         messages.success(request, "The account deletion request has been updated.")
         return redirect("account_deletion_request_list")
 
+    AccountDeletionRequestModel.objects.filter(
+        is_deleted=False,
+        status="pending",
+        seen_at__isnull=True,
+    ).update(seen_at=timezone.now())
+
     return render(
         request,
         "dashboard/account_deletion_request_list.html",

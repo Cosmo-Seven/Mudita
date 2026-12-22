@@ -69,6 +69,12 @@ class ResignationAndTerminationFlowTests(TestCase):
         self.assertEqual(resignation.staff_note, "Approved by HR")
         self.assertIsNotNone(resignation.reviewed_at)
         self.assertEqual(employee.status, "terminated")
+        self.assertNotContains(
+            self.client.get(reverse("employee_list")), employee.full_name_en
+        )
+        self.assertContains(
+            self.client.get(reverse("termination_list")), employee.full_name_en
+        )
 
     def test_reject_action_keeps_employee_active(self):
         employee, resignation = self._resignation()
@@ -92,6 +98,12 @@ class ResignationAndTerminationFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Terminated Employee")
         self.assertNotContains(response, "Active Employee")
+
+        employee_response = self.client.get(reverse("employee_list"))
+
+        self.assertEqual(employee_response.status_code, 200)
+        self.assertContains(employee_response, "Active Employee")
+        self.assertNotContains(employee_response, "Terminated Employee")
 
     def test_resignation_list_requires_employee_view_permission(self):
         self.user.role.permissions.clear()

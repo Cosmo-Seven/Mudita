@@ -149,7 +149,7 @@
                         {% for employee in team.employees.all %}
                         <div class="employer-team-member">
                             <a href="{% url 'employee_detail' employee.id %}">{{ employee.full_name_en }}</a>
-                            {% if employee.nationality %}<span>{{ employee.nationality.name }}</span>{% endif %}
+                            {% if employee.profile.nationality %}<span>{{ employee.profile.nationality.name }}</span>{% endif %}
                         </div>
                         {% empty %}
                         <p class="employer-empty-members">There are no members in this team.</p>

@@ -1,5 +1,7 @@
 from django.db import models
 from django.utils.text import slugify
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from models.base_models import BaseModel
 from models.employer_models import EmployerModel
 from models.attachment_models import AddressModel, DocumentModel
@@ -27,8 +29,6 @@ class EmployeeModel(BaseModel):
         ("renewal_pending", "Renewal Pending"),
         ("terminated", "Terminated/Resigned"),
     )
-    GENDER_CHOICES = (("male", "Male"), ("female", "Female"))
-
     employer = models.ForeignKey(
         EmployerModel,
         on_delete=models.PROTECT,
@@ -48,42 +48,18 @@ class EmployeeModel(BaseModel):
         related_name="employee_profile",
     )
 
-    # --- Personal Information ---
-    title_th = models.CharField(max_length=20, null=True, blank=True)
-    name_th = models.CharField(max_length=255, null=True, blank=True)
-    prefix_en = models.CharField(max_length=20, null=True, blank=True)
     full_name_en = models.CharField(max_length=255)
-    name_suffix_en = models.CharField(max_length=100, null=True, blank=True)
-    photo = models.ImageField(upload_to="employee_photos", null=True, blank=True)
-    height_cm = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
-    weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
-    father_name = models.CharField(max_length=255, null=True, blank=True)
-    mother_name = models.CharField(max_length=255, null=True, blank=True)
-    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
-    date_of_birth = models.DateField(null=True, blank=True)
-
-    # --- Contact & Nationality ---
-    phone = models.CharField(max_length=50, null=True, blank=True)
-    nationality = models.ForeignKey(NationalityModel, on_delete=models.SET_NULL, null=True, blank=True)
 
     # --- Passport & Visa ---
     passport_number = models.CharField(max_length=50, null=True, blank=True)
     new_passport_number = models.CharField(max_length=50, null=True, blank=True)
-    passport_issue_place = models.CharField(max_length=255, null=True, blank=True)
-    passport_issue_date = models.DateField(null=True, blank=True)
     passport_expiry_date = models.DateField(null=True, blank=True)
     new_passport_expiry_date = models.DateField(null=True, blank=True)
     pink_card_number = models.CharField(max_length=50, null=True, blank=True)
-    visa_type = models.CharField(max_length=100, null=True, blank=True)
-    visa_issue_place = models.CharField(max_length=255, null=True, blank=True)
     visa_issue_date = models.DateField(null=True, blank=True)
     visa_expiry_date = models.DateField(null=True, blank=True)
-    visa_stamp_date = models.DateField(null=True, blank=True)
-    visa_number = models.CharField(max_length=50, null=True, blank=True)
 
     # --- Employment Info & Documents ---
-    job_position = models.CharField(max_length=255, null=True, blank=True)
-    job_description = models.TextField(null=True, blank=True)
     start_date = models.DateField(null=True, blank=True)
     employee_number = models.CharField(max_length=50, null=True, blank=True)
     work_permit_number = models.CharField(max_length=50, null=True, blank=True)
@@ -93,22 +69,11 @@ class EmployeeModel(BaseModel):
     report_90day_start_date = models.DateField(null=True, blank=True)
     report_90day_last_notified_at = models.DateTimeField(null=True, blank=True)
     work_permit_type = models.CharField(max_length=100, null=True, blank=True)
-    ra_number = models.CharField(max_length=50, null=True, blank=True)
     pakan_number = models.CharField(max_length=50, null=True, blank=True)
-    pakan_expiry_date = models.DateField(null=True, blank=True)
-    application_number = models.CharField(max_length=50, null=True, blank=True)
     identification_number = models.CharField(max_length=50, null=True, blank=True)
     tax_id_number = models.CharField(max_length=50, null=True, blank=True)
-    worker_employer_code = models.CharField(max_length=50, null=True, blank=True)
     work_department = models.CharField(max_length=255, null=True, blank=True)
-    bank_name = models.CharField(max_length=255, null=True, blank=True)
-    bank_account_number = models.CharField(max_length=50, null=True, blank=True)
-    worker_reference_number = models.CharField(max_length=50, null=True, blank=True)
     internal_note = models.TextField(null=True, blank=True)
-
-    # --- Health Insurance ---
-    insurance_type = models.CharField(max_length=100, null=True, blank=True)
-    diagnosed_hospital = models.CharField(max_length=255, null=True, blank=True)
 
     # --- Login Info (outsource system) ---
     login_email = models.EmailField(null=True, blank=True)
@@ -120,6 +85,13 @@ class EmployeeModel(BaseModel):
 
     def __str__(self):
         return self.full_name_en
+
+    @property
+    def profile(self):
+        try:
+            return self.employee_details
+        except EmployeeProfileModel.DoesNotExist:
+            return None
 
     class Meta:
         app_label = "core"
@@ -135,11 +107,12 @@ class EmployeeModel(BaseModel):
     @property
     def age(self):
         from datetime import date
-        if not self.date_of_birth:
+        profile = self.profile
+        if not profile or not profile.date_of_birth:
             return None
         today = date.today()
-        return today.year - self.date_of_birth.year - (
-            (today.month, today.day) < (self.date_of_birth.month, self.date_of_birth.day)
+        return today.year - profile.date_of_birth.year - (
+            (today.month, today.day) < (profile.date_of_birth.month, profile.date_of_birth.day)
         )
 
     def _expiry_status(self, expiry_date, warn_days=90):
@@ -166,7 +139,8 @@ class EmployeeModel(BaseModel):
 
     @property
     def pakan_status(self):
-        return self._expiry_status(self.pakan_expiry_date)
+        profile = self.profile
+        return self._expiry_status(profile.pakan_expiry_date if profile else None)
 
     @property
     def new_passport_status(self):
@@ -178,7 +152,8 @@ class EmployeeModel(BaseModel):
 
     @property
     def has_bank_account(self):
-        return bool(self.bank_name and self.bank_account_number)
+        profile = self.profile
+        return bool(profile and profile.bank_name and profile.bank_account_number)
 
     @property
     def has_pink_card(self):
@@ -191,6 +166,66 @@ class EmployeeModel(BaseModel):
         if not self.report_90day_date:
             return None
         return (self.report_90day_date - date.today()).days
+
+
+class EmployeeProfileModel(BaseModel):
+    GENDER_CHOICES = (("male", "Male"), ("female", "Female"))
+
+    employee = models.OneToOneField(
+        EmployeeModel,
+        on_delete=models.CASCADE,
+        related_name="employee_details",
+    )
+    title_th = models.CharField(max_length=20, null=True, blank=True)
+    name_th = models.CharField(max_length=255, null=True, blank=True)
+    prefix_en = models.CharField(max_length=20, null=True, blank=True)
+    name_suffix_en = models.CharField(max_length=100, null=True, blank=True)
+    photo = models.ImageField(upload_to="employee_photos", null=True, blank=True)
+    height_cm = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
+    father_name = models.CharField(max_length=255, null=True, blank=True)
+    mother_name = models.CharField(max_length=255, null=True, blank=True)
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES, null=True, blank=True)
+    date_of_birth = models.DateField(null=True, blank=True)
+    phone = models.CharField(max_length=50, null=True, blank=True)
+    nationality = models.ForeignKey(
+        NationalityModel, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    passport_issue_place = models.CharField(max_length=255, null=True, blank=True)
+    passport_issue_date = models.DateField(null=True, blank=True)
+    visa_type = models.CharField(max_length=100, null=True, blank=True)
+    visa_issue_place = models.CharField(max_length=255, null=True, blank=True)
+    visa_stamp_date = models.DateField(null=True, blank=True)
+    visa_number = models.CharField(max_length=50, null=True, blank=True)
+    job_position = models.CharField(max_length=255, null=True, blank=True)
+    job_description = models.TextField(null=True, blank=True)
+    ra_number = models.CharField(max_length=50, null=True, blank=True)
+    pakan_expiry_date = models.DateField(null=True, blank=True)
+    application_number = models.CharField(max_length=50, null=True, blank=True)
+    worker_employer_code = models.CharField(max_length=50, null=True, blank=True)
+    bank_name = models.CharField(max_length=255, null=True, blank=True)
+    bank_account_number = models.CharField(max_length=50, null=True, blank=True)
+    worker_reference_number = models.CharField(max_length=50, null=True, blank=True)
+    insurance_type = models.CharField(max_length=100, null=True, blank=True)
+    diagnosed_hospital = models.CharField(max_length=255, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.employee.full_name_en} profile"
+
+    class Meta:
+        app_label = "core"
+        db_table = "employee_profiles"
+        verbose_name = "Employee Profile"
+        verbose_name_plural = "Employee Profiles"
+
+
+@receiver(post_save, sender=EmployeeModel)
+def ensure_employee_profile(sender, instance, created, **kwargs):
+    if created:
+        EmployeeProfileModel.objects.get_or_create(
+            employee=instance,
+            defaults={"created_by": instance.created_by},
+        )
 
 
 class Employee90DayReportModel(BaseModel):

@@ -31,12 +31,12 @@
                     <div>
                         <h5 class="mb-1">
                             <a href="{% url 'employee_update' item.employee.id %}" class="text-decoration-none">
-                                {{ item.employee.prefix_en }} {{ item.employee.full_name_en }}
+                                {{ item.employee.profile.prefix_en }} {{ item.employee.full_name_en }}
                             </a>
                         </h5>
                         <p class="text-muted mb-1">
                             {% if item.employee.employer %}{{ item.employee.employer.name_en }} · {% endif %}
-                            {{ item.employee.job_position|default:"-" }} · {{ item.created_at|date:"d M Y H:i" }}
+                            {{ item.employee.profile.job_position|default:"-" }} · {{ item.created_at|date:"d M Y H:i" }}
                         </p>
                         <p class="mb-2">{{ item.reason|linebreaksbr }}</p>
                         {% if item.staff_note %}

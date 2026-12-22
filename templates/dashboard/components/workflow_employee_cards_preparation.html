@@ -27,18 +27,18 @@
             {% if request.user|has_role_permission:'delete_employeeworkflowmodel' %}
             <input type="checkbox" class="form-check-input mt-1 workflow-record-checkbox" value="{{ wf.id }}" aria-label="Select workflow record for {{ wf.employee.full_name_en }}">
             {% endif %}
-            <img src="{% if wf.employee.photo %}{{ wf.employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+            <img src="{% if wf.employee.profile.photo %}{{ wf.employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
                 class="rounded" style="width:48px;height:48px;object-fit:cover;">
             <div>
-                <div class="fw-bold">{{ wf.employee.prefix_en }} {{ wf.employee.full_name_en }}</div>
+                <div class="fw-bold">{{ wf.employee.profile.prefix_en }} {{ wf.employee.full_name_en }}</div>
                 <a href="{% url 'employee_detail' wf.employee.id %}" class="text-info small">
                     <i class="ti ti-search"></i> {{ workflow_type.name|default:"" }}
                 </a>
                 {% if wf.project_name %}<div class="small text-warning-emphasis"><i class="ti ti-box me-1"></i>{{ wf.project_name }}</div>{% endif %}
-                <div class="text-muted small">{{ wf.employee.title_th }} {{ wf.employee.name_th }}</div>
-                <div class="small"><i class="ti ti-building"></i> {{ employer.name_en }}</div>
+                <div class="text-muted small">{{ wf.employee.profile.title_th }} {{ wf.employee.profile.name_th }}</div>
+                <div class="small"><i class="ti ti-building"></i> {{ employer.name_en|default:"Unassigned" }}</div>
                 <div class="small text-muted">{{ wf.employee.identification_number|default:"-" }}</div>
-                <div class="small"><i class="ti ti-map-pin"></i> {{ wf.employee.nationality.name|default:"-" }}</div>
+                <div class="small"><i class="ti ti-map-pin"></i> {{ wf.employee.profile.nationality.name|default:"-" }}</div>
             </div>
         </div>
 
@@ -53,30 +53,50 @@
 
         <div class="workflow-employee-refs">
             <div class="d-flex gap-2 mb-2 flex-wrap justify-content-end">
-                <button class="btn btn-sm btn-info" disabled title="{% translate 'coming_soon' request.session.language %}">
-                    <i class="ti ti-clock-back me-1"></i>{% translate 'back_to_prep' request.session.language %}
-                </button>
                 <button class="btn btn-sm btn-warning" disabled title="{% translate 'coming_soon' request.session.language %}">
                     <i class="ti ti-checkbox me-1"></i>{% translate 'check' request.session.language %}
                 </button>
-                <button class="btn btn-sm btn-outline-secondary" disabled title="{% translate 'coming_soon' request.session.language %}">
-                    <i class="ti ti-users me-1"></i>{% translate 'team' request.session.language %}
+                {% if wf.status == 'finished' or wf.status == 'cancelled' %}
+                <button class="btn btn-sm btn-outline-warning"
+                    hx-post="{% url 'employee_workflow_set_status' workflow_type.code wf.employee.id 'in_progress' %}"
+                    hx-target="closest .workflow-employee-card" hx-swap="outerHTML"
+                    hx-select="unset" hx-push-url="false">
+                    <i class="ti ti-refresh me-1"></i>{% translate 'reopen' request.session.language %}
                 </button>
-                <button class="btn btn-sm btn-success" disabled title="{% translate 'coming_soon' request.session.language %}">
+                {% else %}
+                <button class="btn btn-sm btn-success"
+                    hx-post="{% url 'employee_workflow_set_status' workflow_type.code wf.employee.id 'finished' %}"
+                    hx-target="closest .workflow-employee-card" hx-swap="outerHTML"
+                    hx-select="unset" hx-push-url="false"
+                    hx-confirm="{% translate 'confirm_finish_workflow' request.session.language %}">
                     <i class="ti ti-check me-1"></i>{% translate 'finish' request.session.language %}
                 </button>
-                <button class="btn btn-sm btn-outline-danger" disabled title="{% translate 'coming_soon' request.session.language %}">
+                <button class="btn btn-sm btn-outline-danger"
+                    hx-post="{% url 'employee_workflow_set_status' workflow_type.code wf.employee.id 'cancelled' %}"
+                    hx-target="closest .workflow-employee-card" hx-swap="outerHTML"
+                    hx-select="unset" hx-push-url="false"
+                    hx-confirm="{% translate 'confirm_cancel_workflow' request.session.language %}">
                     <i class="ti ti-x me-1"></i>{% translate 'cancel' request.session.language %}
                 </button>
+                {% endif %}
+                {% if request.user|has_role_permission:'delete_employeeworkflowmodel' %}
+                <button class="btn btn-sm btn-outline-danger"
+                    hx-post="{% url 'employee_workflow_remove' workflow_type.code wf.employee.id %}"
+                    hx-target="closest .workflow-employee-card" hx-swap="delete"
+                    hx-select="unset" hx-push-url="false"
+                    hx-confirm="{% translate 'confirm_remove_employee_workflow' request.session.language %}">
+                    <i class="ti ti-user-minus me-1"></i>{% translate 'remove' request.session.language %}
+                </button>
+                {% endif %}
             </div>
             <div class="d-flex gap-3 flex-wrap">
                 <div>
                     <div class="small text-muted mb-1">{% translate 'registration_code' request.session.language %}</div>
-                    <div class="fw-medium">{{ wf.employee.worker_employer_code|default:"-" }}</div>
+                    <div class="fw-medium">{{ wf.employee.profile.worker_employer_code|default:"-" }}</div>
                 </div>
                 <div>
                     <div class="small text-muted mb-1">{% translate 'application_number' request.session.language %}</div>
-                    <div class="fw-medium">{{ wf.employee.application_number|default:"-" }}</div>
+                    <div class="fw-medium">{{ wf.employee.profile.application_number|default:"-" }}</div>
                 </div>
             </div>
         </div>
@@ -85,10 +105,17 @@
     <div class="d-flex flex-wrap gap-2 mt-3">
         {% for stage in stages %}
         {% with done=wf.stage_logs.all|stage_done:stage.id %}
-        <span class="stage-chip {% if done %}stage-chip-done{% elif stage == wf.current_stage %}stage-chip-current{% else %}stage-chip-pending{% endif %}">
+        <button type="button"
+            class="stage-chip {% if done %}stage-chip-done{% elif stage == wf.current_stage %}stage-chip-current{% else %}stage-chip-pending{% endif %}"
+            hx-post="{% url 'employee_workflow_stage_toggle' workflow_type.code wf.employee.id stage.id %}"
+            hx-target="closest .workflow-employee-card"
+            hx-swap="outerHTML"
+            hx-select="unset" hx-push-url="false"
+            {% if done %}hx-confirm="{% translate 'confirm_undo_stage' request.session.language %}"{% endif %}
+            title="{% translate 'click_to_toggle_stage' request.session.language %}">
             {{ stage.name }}
-            {% if done %}<i class="ti ti-check ms-1"></i>{% endif %}
-        </span>
+            {% if done %}<i class="ti ti-check ms-1"></i>{% elif stage == wf.current_stage %}<i class="ti ti-clock ms-1"></i>{% endif %}
+        </button>
         {% endwith %}
         {% endfor %}
     </div>

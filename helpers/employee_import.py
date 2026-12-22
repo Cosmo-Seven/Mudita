@@ -16,7 +16,12 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from core.models import EmployeeModel, Employee90DayReportModel, UserModel
+from core.models import (
+    EmployeeModel,
+    EmployeeProfileModel,
+    Employee90DayReportModel,
+    UserModel,
+)
 
 # Excel header (normalize လုပ်ပြီးသား) -> EmployeeModel field
 HEADER_MAP = {
@@ -285,6 +290,7 @@ def import_employees(rows, employer=None, created_by=None, with_accounts=True):
         data = dict(row["data"])
         row_number = row["row_number"]
         report_dates = data.pop("_90day_reports", [])
+        prefix_en = data.pop("prefix_en", "")
         number = data.get("employee_number")
         passport = data.get("passport_number")
 
@@ -318,6 +324,12 @@ def import_employees(rows, employer=None, created_by=None, with_accounts=True):
                     **data,
                 )
                 employee.save()
+                profile, _ = EmployeeProfileModel.objects.get_or_create(
+                    employee=employee
+                )
+                if prefix_en:
+                    profile.prefix_en = prefix_en
+                    profile.save(update_fields=["prefix_en", "updated_at"])
 
                 for report_date in report_dates:
                     Employee90DayReportModel.objects.create(

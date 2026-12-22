@@ -20,6 +20,7 @@ from helpers.phone import format_mm_phone
 from constants.message import CREATE, UPDATE, DELETE
 from core.models import (
     EmployeeModel,
+    EmployeeProfileModel,
     EmployerModel,
     NationalityModel,
     AddressModel,
@@ -126,6 +127,41 @@ def _save_employee_home_address(request, employee):
         )
 
 
+def _save_employee_profile(request, employee):
+    profile, _ = EmployeeProfileModel.objects.get_or_create(employee=employee)
+    profile_fields = (
+        "title_th", "name_th", "prefix_en", "name_suffix_en", "height_cm",
+        "weight_kg", "father_name", "mother_name", "gender", "date_of_birth",
+        "passport_issue_place", "passport_issue_date", "visa_type",
+        "visa_issue_place", "visa_stamp_date", "visa_number", "job_position",
+        "job_description", "ra_number", "pakan_expiry_date",
+        "application_number", "worker_employer_code", "bank_name",
+        "bank_account_number", "worker_reference_number", "insurance_type",
+        "diagnosed_hospital",
+    )
+    nullable_fields = {
+        "height_cm", "weight_kg", "date_of_birth", "passport_issue_date",
+        "visa_stamp_date", "pakan_expiry_date",
+    }
+    for field in profile_fields:
+        if field in request.POST:
+            value = request.POST.get(field)
+            if field in nullable_fields and not value:
+                value = None
+            setattr(profile, field, value)
+    if "phone" in request.POST:
+        profile.phone = format_mm_phone(request.POST.get("phone"))
+    if "nationality" in request.POST:
+        profile.nationality_id = request.POST.get("nationality") or None
+    if request.FILES.get("photo"):
+        if profile.photo:
+            profile.photo.delete(save=False)
+        profile.photo = request.FILES["photo"]
+    profile.updated_by = request.user
+    profile.save()
+    return profile
+
+
 NINETY_DAY_INTERVAL = timedelta(days=90)
 
 
@@ -161,7 +197,7 @@ def _record_pakan_renewal(request, employee):
         return
     expiry_date = parse_date((request.POST.get("pakan_renew_expiry") or "").strip())
     if not expiry_date:
-        expiry_date = employee.pakan_expiry_date
+        expiry_date = employee.profile.pakan_expiry_date
     EmployeePakanModel.objects.get_or_create(
         employee=employee,
         renew_date=renew_date,
@@ -214,7 +250,8 @@ def employee_preview(request, pk):
 def employee_list(request):
     employees = (
         EmployeeModel.objects.filter(is_deleted=False)
-        .select_related("employer", "nationality")
+        .exclude(status="terminated")
+        .select_related("employer", "employee_details", "employee_details__nationality")
         .prefetch_related("addresses")
     )
 
@@ -267,7 +304,7 @@ def employee_list(request):
     if search:
         employees = employees.filter(
             models.Q(full_name_en__icontains=search)
-            | models.Q(name_th__icontains=search)
+            | models.Q(employee_details__name_th__icontains=search)
             | models.Q(employee_number__icontains=search)
             | models.Q(passport_number__icontains=search)
             | models.Q(work_permit_number__icontains=search)
@@ -275,27 +312,27 @@ def employee_list(request):
         )
 
     if nationality_id:
-        employees = employees.filter(nationality_id=nationality_id)
+        employees = employees.filter(employee_details__nationality_id=nationality_id)
 
     if employer_id:
         employees = employees.filter(employer_id=employer_id)
 
     if passport_country == "myanmar":
         employees = employees.filter(
-            models.Q(nationality__name__icontains="Myanmar")
-            | models.Q(nationality__name__icontains="Burma")
-            | models.Q(nationality__country_code__iexact="MM")
-            | models.Q(nationality__country_code__iexact="MMR")
+            models.Q(employee_details__nationality__name__icontains="Myanmar")
+            | models.Q(employee_details__nationality__name__icontains="Burma")
+            | models.Q(employee_details__nationality__country_code__iexact="MM")
+            | models.Q(employee_details__nationality__country_code__iexact="MMR")
         )
     elif passport_country == "cambodia":
         employees = employees.filter(
-            models.Q(nationality__name__icontains="Cambodia")
-            | models.Q(nationality__country_code__iexact="KH")
-            | models.Q(nationality__country_code__iexact="KHM")
+            models.Q(employee_details__nationality__name__icontains="Cambodia")
+            | models.Q(employee_details__nationality__country_code__iexact="KH")
+            | models.Q(employee_details__nationality__country_code__iexact="KHM")
         )
 
     if insurance_type:
-        employees = employees.filter(insurance_type=insurance_type)
+        employees = employees.filter(employee_details__insurance_type=insurance_type)
 
     if pink_card == "yes":
         employees = (
@@ -311,9 +348,14 @@ def employee_list(request):
         )
 
     if bank_status == "yes":
-        employees = employees.exclude(bank_account_number__isnull=True).exclude(bank_account_number="")
+        employees = employees.exclude(
+            employee_details__bank_account_number__isnull=True
+        ).exclude(employee_details__bank_account_number="")
     elif bank_status == "no":
-        employees = employees.filter(models.Q(bank_account_number__isnull=True) | models.Q(bank_account_number=""))
+        employees = employees.filter(
+            models.Q(employee_details__bank_account_number__isnull=True)
+            | models.Q(employee_details__bank_account_number="")
+        )
 
     if passport_status:
         today = date.today()
@@ -368,6 +410,7 @@ def employee_list(request):
                 employee_id__in=page_employee_ids,
                 is_deleted=False,
             )
+            .exclude(status="finished")
             .select_related("workflow_type")
             .values_list(
                 "employee_id",
@@ -418,8 +461,11 @@ def employee_list(request):
         ),
         "insurance_types": cache.get_or_set(
             "filter_opts:insurance_types",
-            lambda: list(EmployeeModel.objects.exclude(insurance_type="")
-                         .values_list("insurance_type", flat=True).distinct()),
+            lambda: list(
+                EmployeeProfileModel.objects.exclude(insurance_type="")
+                .values_list("insurance_type", flat=True)
+                .distinct()
+            ),
             300,
         ),
         "view_mode": view_mode,
@@ -508,6 +554,13 @@ def resignation_list(request):
 
         return redirect("resignation_list")
 
+    EmployeeRequestModel.objects.filter(
+        is_deleted=False,
+        request_type="resignation",
+        status="pending",
+        seen_at__isnull=True,
+    ).update(seen_at=timezone.now())
+
     status = request.GET.get("status", "")
     if status in dict(EmployeeRequestModel.STATUS_CHOICES):
         resignations = resignations.filter(status=status)
@@ -529,7 +582,7 @@ def resignation_list(request):
 def termination_list(request):
     employees = (
         EmployeeModel.objects.filter(is_deleted=False, status="terminated")
-        .select_related("employer", "nationality")
+        .select_related("employer", "employee_details", "employee_details__nationality")
         .prefetch_related(
             Prefetch(
                 "requests",
@@ -553,7 +606,7 @@ def termination_list(request):
     if search:
         employees = employees.filter(
             models.Q(full_name_en__icontains=search)
-            | models.Q(name_th__icontains=search)
+            | models.Q(employee_details__name_th__icontains=search)
             | models.Q(passport_number__icontains=search)
             | models.Q(employer__name_en__icontains=search)
         )
@@ -601,7 +654,7 @@ def termination_list(request):
 def pakan_list(request):
     employees = (
         EmployeeModel.objects.filter(is_deleted=False)
-        .select_related("employer", "nationality")
+        .select_related("employer", "employee_details", "employee_details__nationality")
     )
 
     search = request.GET.get("search", "")
@@ -617,7 +670,7 @@ def pakan_list(request):
     if search:
         employees = employees.filter(
             models.Q(full_name_en__icontains=search)
-            | models.Q(name_th__icontains=search)
+            | models.Q(employee_details__name_th__icontains=search)
             | models.Q(employee_number__icontains=search)
             | models.Q(pakan_number__icontains=search)
             | models.Q(passport_number__icontains=search)
@@ -628,17 +681,19 @@ def pakan_list(request):
 
     today = date.today()
     if pakan_status == "expired":
-        employees = employees.filter(pakan_expiry_date__lt=today)
+        employees = employees.filter(employee_details__pakan_expiry_date__lt=today)
     elif pakan_status == "expiring_soon":
         employees = employees.filter(
-            pakan_expiry_date__gte=today,
-            pakan_expiry_date__lte=today + timedelta(days=90),
+            employee_details__pakan_expiry_date__gte=today,
+            employee_details__pakan_expiry_date__lte=today + timedelta(days=90),
         )
     elif pakan_status == "valid":
-        employees = employees.filter(pakan_expiry_date__gt=today + timedelta(days=90))
+        employees = employees.filter(
+            employee_details__pakan_expiry_date__gt=today + timedelta(days=90)
+        )
     elif pakan_status == "none":
         employees = employees.filter(
-            models.Q(pakan_expiry_date__isnull=True)
+            models.Q(employee_details__pakan_expiry_date__isnull=True)
             | models.Q(pakan_number__isnull=True)
             | models.Q(pakan_number="")
         )
@@ -698,7 +753,7 @@ def pakan_history(request, pk):
 def red_passport_list(request):
     employees = (
         EmployeeModel.objects.filter(is_deleted=False)
-        .select_related("employer", "nationality")
+        .select_related("employer", "employee_details", "employee_details__nationality")
     )
 
     search = request.GET.get("search", "")
@@ -714,7 +769,7 @@ def red_passport_list(request):
     if search:
         employees = employees.filter(
             models.Q(full_name_en__icontains=search)
-            | models.Q(name_th__icontains=search)
+            | models.Q(employee_details__name_th__icontains=search)
             | models.Q(employee_number__icontains=search)
             | models.Q(new_passport_number__icontains=search)
             | models.Q(passport_number__icontains=search)
@@ -803,7 +858,7 @@ def mou_list(request):
 
     employees = (
         EmployeeModel.objects.filter(is_deleted=False)
-        .select_related("employer", "nationality")
+        .select_related("employer", "employee_details", "employee_details__nationality")
     )
 
     search = request.GET.get("search", "")
@@ -819,7 +874,7 @@ def mou_list(request):
     if search:
         employees = employees.filter(
             models.Q(full_name_en__icontains=search)
-            | models.Q(name_th__icontains=search)
+            | models.Q(employee_details__name_th__icontains=search)
             | models.Q(employee_number__icontains=search)
             | models.Q(passport_number__icontains=search)
             | models.Q(employer__name_en__icontains=search)
@@ -945,34 +1000,14 @@ def employee_create(request):
 
         employee = EmployeeModel.objects.create(
             employer=employer,
-            title_th=request.POST.get("title_th"),
-            name_th=request.POST.get("name_th"),
-            prefix_en=request.POST.get("prefix_en"),
             full_name_en=request.POST.get("full_name_en"),
-            name_suffix_en=request.POST.get("name_suffix_en"),
-            height_cm=request.POST.get("height_cm") or None,
-            weight_kg=request.POST.get("weight_kg") or None,
-            father_name=request.POST.get("father_name"),
-            mother_name=request.POST.get("mother_name"),
-            gender=request.POST.get("gender"),
-            date_of_birth=request.POST.get("date_of_birth") or None,
-            phone=format_mm_phone(request.POST.get("phone")),
-            nationality_id=request.POST.get("nationality") or None,
             passport_number=request.POST.get("passport_number"),
             new_passport_number=request.POST.get("new_passport_number"),
-            passport_issue_place=request.POST.get("passport_issue_place"),
-            passport_issue_date=request.POST.get("passport_issue_date") or None,
             passport_expiry_date=request.POST.get("passport_expiry_date") or None,
             new_passport_expiry_date=request.POST.get("new_passport_expiry_date") or None,
             pink_card_number=request.POST.get("pink_card_number"),
-            visa_type=request.POST.get("visa_type"),
-            visa_issue_place=request.POST.get("visa_issue_place"),
             visa_issue_date=request.POST.get("visa_issue_date") or None,
             visa_expiry_date=request.POST.get("visa_expiry_date") or None,
-            visa_stamp_date=request.POST.get("visa_stamp_date") or None,
-            visa_number=request.POST.get("visa_number"),
-            job_position=request.POST.get("job_position"),
-            job_description=request.POST.get("job_description"),
             start_date=request.POST.get("start_date") or None,
             employee_number=request.POST.get("employee_number"),
             work_permit_number=request.POST.get("work_permit_number"),
@@ -981,29 +1016,18 @@ def employee_create(request):
             report_90day_date=request.POST.get("report_90day_date") or None,
             report_90day_start_date=request.POST.get("report_90day_start_date") or None,
             work_permit_type=request.POST.get("work_permit_type"),
-            ra_number=request.POST.get("ra_number"),
             pakan_number=request.POST.get("pakan_number"),
-            pakan_expiry_date=request.POST.get("pakan_expiry_date") or None,
-            application_number=request.POST.get("application_number"),
             identification_number=request.POST.get("identification_number"),
             tax_id_number=request.POST.get("tax_id_number"),
-            worker_employer_code=request.POST.get("worker_employer_code"),
             work_department=request.POST.get("work_department"),
-            bank_name=request.POST.get("bank_name"),
-            bank_account_number=request.POST.get("bank_account_number"),
-            worker_reference_number=request.POST.get("worker_reference_number"),
-            insurance_type=request.POST.get("insurance_type"),
-            diagnosed_hospital=request.POST.get("diagnosed_hospital"),
             internal_note=request.POST.get("internal_note"),
             login_email=account_email,
             created_by=request.user,
         )
 
+        _save_employee_profile(request, employee)
         _save_employee_home_address(request, employee)
         _save_worker_account(employee, account_email, account_password)
-        if request.FILES.get("photo"):
-            employee.photo = request.FILES.get("photo")
-            employee.save()
 
         messages.success(request, CREATE)
         return redirect("employee_list")
@@ -1032,34 +1056,14 @@ def employee_update(request, pk):
 
         if "employer" in request.POST:
             employee.employer_id = request.POST.get("employer") or None
-        employee.title_th = request.POST.get("title_th")
-        employee.name_th = request.POST.get("name_th")
-        employee.prefix_en = request.POST.get("prefix_en")
         employee.full_name_en = request.POST.get("full_name_en")
-        employee.name_suffix_en = request.POST.get("name_suffix_en")
-        employee.height_cm = request.POST.get("height_cm") or None
-        employee.weight_kg = request.POST.get("weight_kg") or None
-        employee.father_name = request.POST.get("father_name")
-        employee.mother_name = request.POST.get("mother_name")
-        employee.gender = request.POST.get("gender")
-        employee.date_of_birth = request.POST.get("date_of_birth") or None
-        employee.phone = format_mm_phone(request.POST.get("phone"))
-        employee.nationality_id = request.POST.get("nationality") or None
         employee.passport_number = request.POST.get("passport_number")
         employee.new_passport_number = request.POST.get("new_passport_number")
-        employee.passport_issue_place = request.POST.get("passport_issue_place")
-        employee.passport_issue_date = request.POST.get("passport_issue_date") or None
         employee.passport_expiry_date = request.POST.get("passport_expiry_date") or None
         employee.new_passport_expiry_date = request.POST.get("new_passport_expiry_date") or None
         employee.pink_card_number = request.POST.get("pink_card_number")
-        employee.visa_type = request.POST.get("visa_type")
-        employee.visa_issue_place = request.POST.get("visa_issue_place")
         employee.visa_issue_date = request.POST.get("visa_issue_date") or None
         employee.visa_expiry_date = request.POST.get("visa_expiry_date") or None
-        employee.visa_stamp_date = request.POST.get("visa_stamp_date") or None
-        employee.visa_number = request.POST.get("visa_number")
-        employee.job_position = request.POST.get("job_position")
-        employee.job_description = request.POST.get("job_description")
         employee.start_date = request.POST.get("start_date") or None
         employee.employee_number = request.POST.get("employee_number")
         employee.work_permit_number = request.POST.get("work_permit_number")
@@ -1067,29 +1071,16 @@ def employee_update(request, pk):
         employee.work_permit_expiry_date = request.POST.get("work_permit_expiry_date") or None
         employee.report_90day_start_date = request.POST.get("report_90day_start_date") or None
         employee.work_permit_type = request.POST.get("work_permit_type")
-        employee.ra_number = request.POST.get("ra_number")
         employee.pakan_number = request.POST.get("pakan_number")
-        employee.pakan_expiry_date = request.POST.get("pakan_expiry_date") or None
-        employee.application_number = request.POST.get("application_number")
         employee.identification_number = request.POST.get("identification_number")
         employee.tax_id_number = request.POST.get("tax_id_number")
-        employee.worker_employer_code = request.POST.get("worker_employer_code")
         employee.work_department = request.POST.get("work_department")
-        employee.bank_name = request.POST.get("bank_name")
-        employee.bank_account_number = request.POST.get("bank_account_number")
-        employee.worker_reference_number = request.POST.get("worker_reference_number")
-        employee.insurance_type = request.POST.get("insurance_type")
-        employee.diagnosed_hospital = request.POST.get("diagnosed_hospital")
         employee.internal_note = request.POST.get("internal_note")
         employee.login_email = account_email
         employee.status = request.POST.get("status", employee.status)
 
-        if request.FILES.get("photo"):
-            if employee.photo:
-                employee.photo.delete(save=False)
-            employee.photo = request.FILES.get("photo")
-
         employee.updated_by = request.user
+        _save_employee_profile(request, employee)
         _record_90day_report(request, employee)
         _record_pakan_renewal(request, employee)
         _record_red_passport_exchange(request, employee)
@@ -1151,8 +1142,8 @@ def employee_employment_history(request, pk):
 def employee_delete(request, pk):
     employee = get_object_or_404(EmployeeModel, id=pk)
     if request.method == "POST":
-        if employee.photo:
-            employee.photo.delete(save=False)
+        if employee.profile and employee.profile.photo:
+            employee.profile.photo.delete(save=False)
 
         employee.soft_delete(user=request.user)
         messages.success(request, DELETE)
@@ -1210,7 +1201,9 @@ def employee_export_excel(request):
     date_range = request.GET.get("date_range", "")
 
     employees = filter_queryset_for_export(
-        EmployeeModel.objects.select_related("employer", "nationality", "team__group"),
+        EmployeeModel.objects.select_related(
+            "employer", "employee_details", "employee_details__nationality", "team__group"
+        ),
         search=search,
         date=date,
         date_range=date_range,
@@ -1241,56 +1234,56 @@ def employee_export_excel(request):
         [
             idx,
             e.employee_number or "",
-            e.prefix_en or "",
+            e.profile.prefix_en or "",
             e.full_name_en or "",
-            e.name_suffix_en or "",
-            f"{e.title_th or ''} {e.name_th or ''}".strip(),
-            e.get_gender_display() or "",
-            fmt_date(e.date_of_birth),
+            e.profile.name_suffix_en or "",
+            f"{e.profile.title_th or ''} {e.profile.name_th or ''}".strip(),
+            e.profile.get_gender_display() or "",
+            fmt_date(e.profile.date_of_birth),
             e.age if e.age is not None else "",
-            float(e.height_cm) if e.height_cm is not None else "",
-            float(e.weight_kg) if e.weight_kg is not None else "",
-            e.father_name or "",
-            e.mother_name or "",
-            e.nationality.name if e.nationality else "",
-            e.phone or "",
+            float(e.profile.height_cm) if e.profile.height_cm is not None else "",
+            float(e.profile.weight_kg) if e.profile.weight_kg is not None else "",
+            e.profile.father_name or "",
+            e.profile.mother_name or "",
+            e.profile.nationality.name if e.profile.nationality else "",
+            e.profile.phone or "",
             e.employer.name_en if e.employer else "",
             e.team.group.name if e.team else "",
             e.team.name if e.team else "",
-            e.job_position or "",
-            e.job_description or "",
+            e.profile.job_position or "",
+            e.profile.job_description or "",
             e.work_department or "",
             fmt_date(e.start_date),
             e.passport_number or "",
             e.new_passport_number or "",
-            e.passport_issue_place or "",
-            fmt_date(e.passport_issue_date),
+            e.profile.passport_issue_place or "",
+            fmt_date(e.profile.passport_issue_date),
             fmt_date(e.passport_expiry_date),
             fmt_date(e.new_passport_expiry_date),
             e.pink_card_number or "",
-            e.visa_type or "",
-            e.visa_number or "",
-            e.visa_issue_place or "",
+            e.profile.visa_type or "",
+            e.profile.visa_number or "",
+            e.profile.visa_issue_place or "",
             fmt_date(e.visa_issue_date),
             fmt_date(e.visa_expiry_date),
-            fmt_date(e.visa_stamp_date),
+            fmt_date(e.profile.visa_stamp_date),
             e.work_permit_number or "",
             e.work_permit_type or "",
             fmt_date(e.work_permit_issue_date),
             fmt_date(e.work_permit_expiry_date),
             fmt_date(e.report_90day_date),
             fmt_date(e.report_90day_start_date),
-            e.ra_number or "",
+            e.profile.ra_number or "",
             e.pakan_number or "",
-            e.application_number or "",
+            e.profile.application_number or "",
             e.identification_number or "",
             e.tax_id_number or "",
-            e.worker_employer_code or "",
-            e.worker_reference_number or "",
-            e.bank_name or "",
-            e.bank_account_number or "",
-            e.insurance_type or "",
-            e.diagnosed_hospital or "",
+            e.profile.worker_employer_code or "",
+            e.profile.worker_reference_number or "",
+            e.profile.bank_name or "",
+            e.profile.bank_account_number or "",
+            e.profile.insurance_type or "",
+            e.profile.diagnosed_hospital or "",
             e.login_email or "",
             e.internal_note or "",
             e.get_status_display() or "",

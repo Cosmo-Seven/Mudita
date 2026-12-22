@@ -11,11 +11,7 @@
 <body>
     <header class="worker-topbar">
         <a class="worker-brand" href="{% url 'worker_portal' %}" aria-label="Mudita Worker Services">
-            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="">
-            <span class="worker-brand-copy">
-                <strong>Mudita Thailand</strong>
-                <span>Worker Services</span>
-            </span>
+            <img src="{% static 'dashboard/images/logo.jpg' %}" alt="Mudita Worker Services">
         </a>
         <nav class="worker-nav" aria-label="Worker navigation">
             <a class="worker-nav-link" href="{% url 'worker_portal' %}">
@@ -43,14 +39,14 @@
         <div class="worker-profile-layout">
             <aside class="worker-profile-aside">
                 <div class="worker-avatar">
-                    {% if employee.photo %}
-                        <img src="{{ employee.photo.url }}" alt="{{ employee.full_name_en }}">
+                    {% if employee.profile.photo %}
+                        <img src="{{ employee.profile.photo.url }}" alt="{{ employee.full_name_en }}">
                     {% else %}
                         {{ employee.full_name_en|slice:":1"|upper }}
                     {% endif %}
                 </div>
                 <h2>{{ employee.full_name_en }}</h2>
-                <p>{{ employee.name_th|default:"Worker" }}</p>
+                <p>{{ employee.profile.name_th|default:"Worker" }}</p>
                 <span class="worker-hero-chip">Account active</span>
             </aside>
 
@@ -65,10 +61,10 @@
                     </div>
                     <dl class="worker-facts">
                         <div class="worker-fact"><dt>Full name</dt><dd>{{ employee.full_name_en|default:"-" }}</dd></div>
-                        <div class="worker-fact"><dt>Thai name</dt><dd>{{ employee.name_th|default:"-" }}</dd></div>
-                        <div class="worker-fact"><dt>Date of birth</dt><dd>{{ employee.date_of_birth|date:"d M Y"|default:"-" }}</dd></div>
-                        <div class="worker-fact"><dt>Phone number</dt><dd>{{ employee.phone|default:"-" }}</dd></div>
-                        <div class="worker-fact"><dt>Nationality</dt><dd>{{ employee.nationality|default:"-" }}</dd></div>
+                        <div class="worker-fact"><dt>Thai name</dt><dd>{{ employee.profile.name_th|default:"-" }}</dd></div>
+                        <div class="worker-fact"><dt>Date of birth</dt><dd>{{ employee.profile.date_of_birth|date:"d M Y"|default:"-" }}</dd></div>
+                        <div class="worker-fact"><dt>Phone number</dt><dd>{{ employee.profile.phone|default:"-" }}</dd></div>
+                        <div class="worker-fact"><dt>Nationality</dt><dd>{{ employee.profile.nationality|default:"-" }}</dd></div>
                         <div class="worker-fact"><dt>Passport number</dt><dd>{{ employee.passport_number|default:"-" }}</dd></div>
                     </dl>
                 </section>
@@ -83,12 +79,12 @@
                     </div>
                     <dl class="worker-facts">
                         <div class="worker-fact"><dt>Employer</dt><dd>{{ employee.employer.name_en|default:"-" }}</dd></div>
-                        <div class="worker-fact"><dt>Job position</dt><dd>{{ employee.job_position|default:"-" }}</dd></div>
+                        <div class="worker-fact"><dt>Job position</dt><dd>{{ employee.profile.job_position|default:"-" }}</dd></div>
                         <div class="worker-fact"><dt>Start date</dt><dd>{{ employee.start_date|date:"d M Y"|default:"-" }}</dd></div>
                         <div class="worker-fact"><dt>Department</dt><dd>{{ employee.work_department|default:"-" }}</dd></div>
                         <div class="worker-fact"><dt>Work permit number</dt><dd>{{ employee.work_permit_number|default:"-" }}</dd></div>
                         <div class="worker-fact"><dt>Work permit expiry date</dt><dd>{{ employee.work_permit_expiry_date|date:"d M Y"|default:"-" }}</dd></div>
-                        <div class="worker-fact"><dt>Visa type</dt><dd>{{ employee.visa_type|default:"-" }}</dd></div>
+                        <div class="worker-fact"><dt>Visa type</dt><dd>{{ employee.profile.visa_type|default:"-" }}</dd></div>
                         <div class="worker-fact"><dt>Visa expiry date</dt><dd>{{ employee.visa_expiry_date|date:"d M Y"|default:"-" }}</dd></div>
                         <div class="worker-fact"><dt>Next 90-day report</dt><dd>{{ employee.report_90day_date|date:"d M Y"|default:"-" }}</dd></div>
                     </dl>

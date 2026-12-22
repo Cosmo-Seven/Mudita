@@ -56,13 +56,13 @@
                             <tr>
                                 <td>
                                     <div class="term-user">
-                                        <img src="{% if employee.photo %}{{ employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                                        <img src="{% if employee.profile.photo %}{{ employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
                                             alt="{{ employee.full_name_en }}">
                                         <div>
                                             <a class="term-name" href="{% url 'employee_update' employee.id %}">
-                                                {{ employee.prefix_en }} {{ employee.full_name_en }}
+                                                {{ employee.profile.prefix_en }} {{ employee.full_name_en }}
                                             </a>
-                                            <span class="term-sub">{{ employee.title_th }} {{ employee.name_th }}{% if employee.job_position %} · {{ employee.job_position }}{% endif %}</span>
+                                            <span class="term-sub">{{ employee.profile.title_th }} {{ employee.profile.name_th }}{% if employee.profile.job_position %} · {{ employee.profile.job_position }}{% endif %}</span>
                                         </div>
                                     </div>
                                 </td>

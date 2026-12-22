@@ -8,18 +8,18 @@
             {% if request.user|has_role_permission:'delete_employeeworkflowmodel' %}
             <input type="checkbox" class="form-check-input mt-1 workflow-record-checkbox" value="{{ wf.id }}" aria-label="Select workflow record for {{ wf.employee.full_name_en }}">
             {% endif %}
-            <img src="{% if wf.employee.photo %}{{ wf.employee.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+            <img src="{% if wf.employee.profile.photo %}{{ wf.employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
                 class="rounded" style="width:48px;height:48px;object-fit:cover;">
             <div>
-                <div class="fw-bold">{{ wf.employee.prefix_en }} {{ wf.employee.full_name_en }}</div>
+                <div class="fw-bold">{{ wf.employee.profile.prefix_en }} {{ wf.employee.full_name_en }}</div>
                 <a href="{% url 'employee_detail' wf.employee.id %}" class="text-info small">
                     <i class="ti ti-search"></i> {{ workflow_type.name|default:"" }}
                 </a>
                 {% if wf.project_name %}<div class="small text-warning-emphasis"><i class="ti ti-box me-1"></i>{{ wf.project_name }}</div>{% endif %}
-                <div class="text-muted small">{{ wf.employee.title_th }} {{ wf.employee.name_th }}</div>
-                <div class="small"><i class="ti ti-building"></i> {{ employer.name_en }}</div>
+                <div class="text-muted small">{{ wf.employee.profile.title_th }} {{ wf.employee.profile.name_th }}</div>
+                <div class="small"><i class="ti ti-building"></i> {{ employer.name_en|default:"Unassigned" }}</div>
                 <div class="small text-muted">{{ wf.employee.identification_number|default:"-" }}</div>
-                <div class="small"><i class="ti ti-map-pin"></i> {{ wf.employee.nationality.name|default:"-" }}</div>
+                <div class="small"><i class="ti ti-map-pin"></i> {{ wf.employee.profile.nationality.name|default:"-" }}</div>
                 <span class="wf-status-badge wf-status-{{ wf|progress_label }}">
                     {% translate wf|progress_label request.session.language %}
                 </span>
@@ -37,13 +37,6 @@
 
         <div class="workflow-employee-refs">
             <div class="d-flex gap-2 mb-2 flex-wrap justify-content-end">
-                <button class="btn btn-sm btn-info" disabled title="{% translate 'coming_soon' request.session.language %}">
-                    <i class="ti ti-clock-back me-1"></i>{% translate 'back_to_prep' request.session.language %}
-                </button>
-                <button class="btn btn-sm btn-outline-secondary" disabled title="{% translate 'coming_soon' request.session.language %}">
-                    <i class="ti ti-users me-1"></i>{% translate 'team' request.session.language %}
-                </button>
-
                 {% if wf.status == 'finished' or wf.status == 'cancelled' %}
                 <button class="btn btn-sm btn-outline-warning"
                     hx-post="{% url 'employee_workflow_set_status' workflow_type.code wf.employee.id 'in_progress' %}"
@@ -67,15 +60,24 @@
                     <i class="ti ti-x me-1"></i>{% translate 'cancel' request.session.language %}
                 </button>
                 {% endif %}
+                {% if request.user|has_role_permission:'delete_employeeworkflowmodel' %}
+                <button class="btn btn-sm btn-outline-danger"
+                    hx-post="{% url 'employee_workflow_remove' workflow_type.code wf.employee.id %}"
+                    hx-target="closest .workflow-employee-card" hx-swap="delete"
+                    hx-select="unset" hx-push-url="false"
+                    hx-confirm="{% translate 'confirm_remove_employee_workflow' request.session.language %}">
+                    <i class="ti ti-user-minus me-1"></i>{% translate 'remove' request.session.language %}
+                </button>
+                {% endif %}
             </div>
             <div class="d-flex gap-3 flex-wrap">
                 <div>
                     <div class="small text-muted mb-1">{% translate 'ra_number_from_the_outsource_system' request.session.language %}</div>
-                    <div class="fw-medium">{{ wf.employee.ra_number|default:"-" }}</div>
+                    <div class="fw-medium">{{ wf.employee.profile.ra_number|default:"-" }}</div>
                 </div>
                 <div>
                     <div class="small text-muted mb-1">{% translate 'application_number' request.session.language %}</div>
-                    <div class="fw-medium">{{ wf.employee.application_number|default:"-" }}</div>
+                    <div class="fw-medium">{{ wf.employee.profile.application_number|default:"-" }}</div>
                 </div>
             </div>
         </div>

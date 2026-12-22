@@ -139,27 +139,32 @@ class EmployeeWorkflowModel(BaseModel):
         return obj, created
 
     def toggle_stage(self, stage, user=None):
-        """Click a stage chip: if not done yet, mark it (and every earlier stage)
-        done and move current_stage forward; if already done, undo it (and every
-        later stage) and move current_stage back to it. Keeps `status` in sync
-        (auto-finish on the terminal stage, auto-reopen on undo)."""
+        """Click a stage chip: marks just that one stage done, or undoes it if it
+        is already done. Stages are independent — no earlier/later stage is
+        touched. `current_stage` points at the earliest stage still pending and
+        `status` stays in sync (finished once the last/terminal stage is done,
+        reopened when a done stage is undone)."""
         stages = list(self.workflow_type.stages.order_by("order"))
         is_done = self.stage_logs.filter(stage=stage).exists()
 
         if is_done:
-            self.stage_logs.filter(stage__order__gte=stage.order).delete()
-            self.current_stage = stage
+            self.stage_logs.filter(stage=stage).delete()
             if self.status == "finished":
                 self.status = "in_progress"
         else:
-            for s in stages:
-                if s.order <= stage.order:
-                    EmployeeWorkflowStageLogModel.objects.get_or_create(workflow=self, stage=s)
-            next_stage = next((s for s in stages if s.order > stage.order), None)
-            self.current_stage = next_stage or stage
-            if next_stage is None or stage.is_terminal:
+            EmployeeWorkflowStageLogModel.objects.get_or_create(workflow=self, stage=stage)
+
+        done_ids = set(self.stage_logs.values_list("stage_id", flat=True))
+        next_stage = next((s for s in stages if s.id not in done_ids), None)
+        self.current_stage = next_stage or (stages[-1] if stages else None)
+
+        if done_ids and stages:
+            last_done = stages[-1].id in done_ids or any(
+                s.is_terminal and s.id in done_ids for s in stages
+            )
+            if last_done:
                 self.status = "finished"
-            elif self.status == "cancelled":
+            elif self.status in ("finished", "cancelled"):
                 self.status = "in_progress"
 
         self.updated_by = user
@@ -201,6 +206,7 @@ class EmployeeRequestModel(BaseModel):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     staff_note = models.TextField(blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    seen_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.employee.full_name_en} — {self.get_request_type_display()}"

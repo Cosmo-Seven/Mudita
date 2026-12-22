@@ -1,6 +1,8 @@
+from utils.notifications import get_admin_notification_summary
+
+
 def sidebar(request):
-    return {
-        "SIDEBAR_MENU": [
+    menu = [
             {
                 "title": "main",
                 "permissions": ["is_staff"],
@@ -187,4 +189,10 @@ def sidebar(request):
                 ],
             },
         ]
-    }
+
+    counts = get_admin_notification_summary(request)["counts"]
+    for section in menu:
+        for item in section["items"]:
+            item["badge"] = counts.get(item["url_name"])
+
+    return {"SIDEBAR_MENU": menu}
