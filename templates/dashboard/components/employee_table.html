@@ -2,28 +2,8 @@
 {% load static %}
 {% load dict_extras %}
 <style>
-    .emp-table { font-size: 13px; margin: 0; }
-    .emp-table thead th {
-        background: #f7f8fa;
-        color: #6b7280;
-        font-weight: 600;
-        font-size: 11px;
-        letter-spacing: .04em;
-        text-transform: uppercase;
-        padding: 10px 12px;
-        border-bottom: 1px solid #eceef2;
-        white-space: nowrap;
-    }
-    .emp-table tbody td {
-        padding: 8px 12px;
-        vertical-align: middle;
-        border-bottom: 1px solid #f1f2f5;
-        color: #2f2a22;
-    }
-    .emp-table tbody tr:hover td { background: #fffaf0; }
-    .emp-table tbody tr:last-child td { border-bottom: 0; }
-    .emp-table .emp-check-col { width: 38px; }
-    .emp-table .emp-act-col { width: 1%; white-space: nowrap; }
+    .emp-check-col { width: 38px; }
+    .emp-act-col { width: 1%; white-space: nowrap; }
 
     .emp-user { display: flex; align-items: center; gap: 10px; min-width: 180px; }
     .emp-user img {
@@ -85,7 +65,7 @@
 <div class="card">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table emp-table">
+            <table class="table">
                 <thead>
                     <tr>
                         <th class="emp-check-col">

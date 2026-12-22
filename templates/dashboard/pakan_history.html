@@ -52,7 +52,7 @@
             <div class="card-header"><h5 class="mb-0">{% translate 'renewal_history' request.session.language %}</h5></div>
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table pakan-table mb-0">
+                    <table class="table mb-0">
                         <thead>
                             <tr>
                                 <th style="width:60px;">#</th>
@@ -86,17 +86,4 @@
     </div>
     {% include 'dashboard/layouts/footer.html' %}
 </div>
-
-<style>
-    .pakan-table { font-size: 13px; }
-    .pakan-table thead th {
-        background: #f7f8fa; color: #6b7280; font-weight: 600; font-size: 11px;
-        letter-spacing: .04em; text-transform: uppercase; padding: 10px 12px;
-        border-bottom: 1px solid #eceef2; white-space: nowrap;
-    }
-    .pakan-table tbody td {
-        padding: 8px 12px; vertical-align: middle;
-        border-bottom: 1px solid #f1f2f5; color: #2f2a22;
-    }
-</style>
 {% endblock %}

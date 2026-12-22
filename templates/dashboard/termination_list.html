@@ -40,7 +40,7 @@
         <div class="card">
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table termination-table">
+                    <table class="table">
                         <thead>
                             <tr>
                                 <th>{% translate 'employee' request.session.language %}</th>
@@ -110,18 +110,6 @@
 </div>
 
 <style>
-    .termination-table { font-size: 13px; margin: 0; }
-    .termination-table thead th {
-        background: #f7f8fa; color: #6b7280; font-weight: 600; font-size: 11px;
-        letter-spacing: .04em; text-transform: uppercase; padding: 10px 12px;
-        border-bottom: 1px solid #eceef2; white-space: nowrap;
-    }
-    .termination-table tbody td {
-        padding: 8px 12px; vertical-align: middle;
-        border-bottom: 1px solid #f1f2f5; color: #2f2a22;
-    }
-    .termination-table tbody tr:hover td { background: #fffaf0; }
-    .termination-table tbody tr:last-child td { border-bottom: 0; }
     .term-user { display: flex; align-items: center; gap: 10px; min-width: 200px; }
     .term-user img {
         width: 34px; height: 34px; border-radius: 8px; object-fit: cover;
