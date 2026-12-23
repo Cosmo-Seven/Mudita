@@ -1,0 +1,83 @@
+{% load translate %}
+<div class="modal-header add-appointment-header">
+    <h5 class="modal-title text-white">
+        <i class="ti ti-calendar-plus me-2"></i>{% translate 'add_appointment' request.session.language %}
+    </h5>
+    <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
+</div>
+
+{% if saved %}
+<div class="modal-body">
+    <div class="alert alert-success mb-0">
+        <i class="ti ti-circle-check me-1"></i>
+        {% translate 'appointment_scheduled_for' request.session.language %}
+        <strong>{{ saved_employee.full_name_en }}</strong> — {{ saved_workflow_type.name }} ({{ saved_date|date:"M j, Y" }})
+    </div>
+</div>
+<div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+        {% translate 'close' request.session.language %}
+    </button>
+</div>
+{% else %}
+<form hx-post="{% url 'workflow_appointment_save' %}"
+      hx-target="#appointmentModalContent" hx-swap="innerHTML"
+      hx-select="unset" hx-push-url="false">
+    {% csrf_token %}
+    <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label" for="appointment-date">
+                {% translate 'appointment_date' request.session.language %} <span class="text-danger">*</span>
+            </label>
+            <input type="date" id="appointment-date" name="appointment_date" required
+                   class="form-control {% if errors.appointment_date %}is-invalid{% endif %}"
+                   value="{{ values.appointment_date|default:'' }}">
+            {% if errors.appointment_date %}<div class="invalid-feedback">{{ errors.appointment_date }}</div>{% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="appointment-workflow-type">
+                {% translate 'workflow_type' request.session.language %} <span class="text-danger">*</span>
+            </label>
+            <select id="appointment-workflow-type" name="workflow_type_id" required
+                    class="form-select searchable-select {% if errors.workflow_type_id %}is-invalid{% endif %}">
+                <option value="">{% translate 'choose_work_type' request.session.language %}</option>
+                {% for wt in workflow_types %}
+                <option value="{{ wt.id }}" {% if values.workflow_type_id == wt.id|stringformat:"s" %}selected{% endif %}>{{ wt.name }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.workflow_type_id %}<div class="invalid-feedback">{{ errors.workflow_type_id }}</div>{% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="appointment-employee">
+                {% translate 'employee' request.session.language %} <span class="text-danger">*</span>
+            </label>
+            <select id="appointment-employee" name="employee_id" required
+                    class="form-select searchable-select {% if errors.employee_id %}is-invalid{% endif %}">
+                <option value="">{% translate 'search_and_choose_employee' request.session.language %}</option>
+                {% for employee in employees %}
+                <option value="{{ employee.id }}" {% if values.employee_id == employee.id|stringformat:"s" %}selected{% endif %}>
+                    {{ employee.full_name_en }}{% if employee.employer %} — {{ employee.employer.name_en }}{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+            {% if errors.employee_id %}<div class="invalid-feedback">{{ errors.employee_id }}</div>{% endif %}
+            <div class="form-text">{% translate 'appointment_auto_enroll_hint' request.session.language %}</div>
+        </div>
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+            {% translate 'cancel' request.session.language %}
+        </button>
+        <button type="submit" class="btn btn-warning">
+            <i class="ti ti-device-floppy me-1"></i>{% translate 'record' request.session.language %}
+        </button>
+    </div>
+</form>
+{% endif %}
+
+<style>
+    .add-appointment-header { background: linear-gradient(135deg, #ff8a3d, #ff6b1a); }
+</style>

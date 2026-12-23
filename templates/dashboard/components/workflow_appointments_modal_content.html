@@ -1,0 +1,107 @@
+{% load translate %}
+{% load static %}
+<div class="modal-header appointments-header">
+    <h5 class="modal-title text-white">
+        <i class="ti ti-calendar-event me-2"></i>
+        {% translate 'appointments_for' request.session.language %} {{ day|date:"j M Y" }}
+    </h5>
+    <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
+</div>
+
+<div class="modal-body">
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="input-group">
+            <span class="input-group-text bg-white"><i class="ti ti-search"></i></span>
+            <input type="text" name="search" class="form-control"
+                   placeholder="{% translate 'search_employee_employer_work_type' request.session.language %}"
+                   value="{{ search }}"
+                   hx-get="{% url 'workflow_appointments_day' %}"
+                   hx-target="#appointmentsListModalContent" hx-swap="innerHTML"
+                   hx-select="unset" hx-push-url="false"
+                   hx-trigger="keyup changed delay:400ms"
+                   hx-include="[name='appointments-day']">
+        </div>
+        <input type="hidden" name="appointments-day" value="{{ day|date:'Y-m-d' }}">
+        <span class="text-muted small text-nowrap">{{ appointment_count }} record(s)</span>
+    </div>
+
+    <div class="appointment-list">
+        {% for wf in appointments %}
+        <div class="appointment-card">
+            <img src="{% if wf.employee.employee_details.photo %}{{ wf.employee.employee_details.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                 class="appointment-photo" alt="{{ wf.employee.full_name_en }}">
+            <div class="appointment-main">
+                <div class="fw-bold">
+                    {{ wf.employee.employee_details.prefix_en }} {{ wf.employee.full_name_en }}
+                </div>
+                <div class="text-muted small">
+                    {{ wf.employee.employee_details.title_th }} {{ wf.employee.employee_details.name_th }}
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                    <span class="badge bg-light text-dark border">
+                        <i class="ti ti-id-badge"></i> {{ wf.employee.identification_number|default:"-" }}
+                    </span>
+                    {% if wf.employee.employee_details.nationality %}
+                    <span class="small"><i class="ti ti-flag"></i> {{ wf.employee.employee_details.nationality.name }}</span>
+                    {% endif %}
+                    <span class="badge appointment-worktype">{{ wf.workflow_type.name }}</span>
+                </div>
+                <div class="small mt-1">
+                    <i class="ti ti-building"></i>
+                    {% if wf.workflow_job %}{{ wf.workflow_job.employer.name_en }}
+                    {% else %}{{ wf.employee.employer.name_en|default:"Unassigned" }}{% endif %}
+                </div>
+                {% if wf.project_name %}
+                <div class="small text-muted"><i class="ti ti-box me-1"></i>{{ wf.project_name }}</div>
+                {% endif %}
+            </div>
+            <div class="appointment-side">
+                <div class="small text-muted mb-1">{% translate 'appointment' request.session.language %}</div>
+                <div class="fw-medium text-warning-emphasis">
+                    <i class="ti ti-calendar"></i> {{ wf.appointment_date|date:"d/m/Y" }}
+                </div>
+                <div class="d-flex justify-content-end align-items-center gap-2 mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-warning"
+                            onclick="openEmployeePreviewFromDay('{{ wf.employee.id }}', '{{ day|date:'Y-m-d' }}')"
+                            title="{% translate 'preview_data' request.session.language %}">
+                        <i class="ti ti-eye me-1"></i>{% translate 'preview_data' request.session.language %}
+                    </button>
+                    <a href="{% url 'employee_detail' wf.employee.id %}" class="btn btn-sm btn-outline-secondary"
+                       title="{% translate 'employee_detail' request.session.language %}">
+                        <i class="ti ti-external-link"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted text-center py-4 mb-0">{% translate 'no_appointments_found' request.session.language %}</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+        {% translate 'close' request.session.language %}
+    </button>
+</div>
+
+<style>
+    .appointments-header { background: linear-gradient(135deg, #ff8a3d, #ff6b1a); }
+    .appointment-list { max-height: 60vh; overflow-y: auto; }
+    .appointment-card {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border: 1px solid #f0f1f4;
+        border-left: 4px solid #ff8a3d;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        background: #fff;
+    }
+    .appointment-card:last-child { margin-bottom: 0; }
+    .appointment-photo { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+    .appointment-main { flex-grow: 1; min-width: 0; }
+    .appointment-side { text-align: right; flex-shrink: 0; }
+    .appointment-worktype { background: #fff7e6; color: #b45309; border: 1px solid #f59e0b; font-weight: 600; }
+</style>

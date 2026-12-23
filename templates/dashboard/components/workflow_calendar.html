@@ -1,3 +1,4 @@
+{% load translate %}
 <section class="row g-3 mb-3 workflow-calendar-section">
     <div class="col-lg-6">
         <div class="card workflow-calendar-card h-100">
@@ -53,18 +54,25 @@
                     <div class="workflow-calendar-weekday" role="columnheader">{{ weekday }}</div>
                     {% endfor %}
                     {% for day in calendar_days %}
-                    <div class="workflow-calendar-day {% if not day.is_current_month %}is-outside-month{% endif %} {% if day.is_today %}is-today{% endif %} {% if day.appointment_count %}has-appointments{% endif %}"
-                         role="gridcell"
-                         aria-label="{{ day.date|date:'F j, Y' }}{% if day.appointment_count %}, {{ day.appointment_count }} appointment{{ day.appointment_count|pluralize }}{% endif %}">
+                    <div class="workflow-calendar-day {% if not day.is_current_month %}is-outside-month{% endif %} {% if day.is_today %}is-today{% endif %} {% if day.appointment_count %}has-appointments{% endif %} {% if can_add_appointment %}is-clickable{% endif %}"
+                         role="{% if can_add_appointment %}button{% else %}gridcell{% endif %}"
+                         {% if can_add_appointment %}tabindex="0" onclick="openAppointmentModal('{{ day.date|date:'Y-m-d' }}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAppointmentModal('{{ day.date|date:'Y-m-d' }}');}"{% endif %}
+                         aria-label="{{ day.date|date:'F j, Y' }}{% if day.appointment_count %}, {{ day.appointment_count }} appointment{{ day.appointment_count|pluralize }}{% endif %}{% if can_add_appointment %}, click to add an appointment{% endif %}">
                         <time datetime="{{ day.date|date:'Y-m-d' }}">{{ day.date|date:"j" }}</time>
                         {% if day.appointment_count %}
-                        <span class="workflow-calendar-count" aria-hidden="true">{{ day.appointment_count }}</span>
+                        <span class="workflow-calendar-count is-clickable" role="button" tabindex="0"
+                              title="{% translate 'view_appointments' request.session.language %}"
+                              onclick="event.stopPropagation(); openAppointmentsModal('{{ day.date|date:'Y-m-d' }}');"
+                              onkeydown="event.stopPropagation(); if(event.key==='Enter'||event.key===' '){event.preventDefault();openAppointmentsModal('{{ day.date|date:'Y-m-d' }}');}">{{ day.appointment_count }}</span>
                         {% endif %}
                     </div>
                     {% endfor %}
                 </div>
                 <div class="workflow-calendar-legend small text-muted mt-2">
                     <span></span> Scheduled appointments
+                    {% if can_add_appointment %}
+                    <span class="ms-3"><i class="ti ti-cursor-text"></i> Click a date to add an appointment</span>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -191,6 +199,18 @@
         border-color: #ff9a4d;
         box-shadow: inset 0 0 0 1px #ff9a4d;
     }
+    .workflow-calendar-day.is-clickable {
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+    }
+    .workflow-calendar-day.is-clickable:hover {
+        border-color: #ff9a4d;
+        background: #fff7e6;
+    }
+    .workflow-calendar-day.is-clickable:focus-visible {
+        outline: 2px solid #ff9a4d;
+        outline-offset: 1px;
+    }
     .workflow-calendar-count {
         display: inline-flex;
         min-width: 16px;
@@ -204,13 +224,26 @@
         font-size: 0.62rem;
         line-height: 1;
     }
+    .workflow-calendar-count.is-clickable {
+        cursor: pointer;
+        transition: transform .12s ease, background .12s ease;
+    }
+    .workflow-calendar-count.is-clickable:hover {
+        background: #c92b3e;
+        transform: scale(1.15);
+    }
+    .workflow-calendar-count.is-clickable:focus-visible {
+        outline: 2px solid #c92b3e;
+        outline-offset: 1px;
+    }
     .workflow-calendar-legend {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 0.4rem;
         font-size: 0.7rem;
     }
-    .workflow-calendar-legend span {
+    .workflow-calendar-legend > span:first-child {
         width: 8px;
         height: 8px;
         border-radius: 50%;

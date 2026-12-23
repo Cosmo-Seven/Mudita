@@ -1,197 +1,517 @@
 {% load translate %}
 {% load static %}
 {% load dict_extras %}
-<div class="preview-section">
-    <div class="d-flex gap-3">
-        <img src="{% if employee.profile.photo %}{{ employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
-            alt="{{ employee.full_name_en }}" class="preview-photo">
-        <div>
-            <h6 class="preview-header">{% translate 'personal_information' request.session.language %}</h6>
-            <div class="text-muted small">{% translate 'affiliated_with_an_employer' request.session.language %}</div>
-            <div class="fw-bold">
-                {% if employee.employer %}
-                <a href="{% url 'employer_detail' employee.employer.id %}">{{ employee.employer.name_en }}</a>
+
+<div class="pv-wrap">
+    <!-- ============ Summary card ============ -->
+    <div class="pv-summary">
+        <div class="pv-summary-main">
+            <img class="pv-photo"
+                 src="{% if employee.profile.photo %}{{ employee.profile.photo.url }}{% else %}{% static 'dashboard/images/no-profile.png' %}{% endif %}"
+                 alt="{{ employee.full_name_en }}">
+            <div class="pv-summary-text">
+                <div class="pv-name">
+                    {{ employee.profile.prefix_en }} {{ employee.full_name_en }}
+                    {% if employee.full_name_en %}
+                    <button type="button" class="pv-copy" data-copy="{{ employee.profile.prefix_en }} {{ employee.full_name_en }}"
+                            onclick="pvCopy(this)" title="{% translate 'copy' request.session.language %}"><i class="ti ti-copy"></i></button>
+                    {% endif %}
+                </div>
+                <div class="pv-name-th">{{ employee.profile.title_th }} {{ employee.profile.name_th|default:"" }}</div>
+
+                <div class="pv-summary-line">
+                    <i class="ti ti-building"></i>
+                    <span class="pv-summary-label">{% translate 'employer' request.session.language %}</span>
+                    {% if employee.employer %}
+                    <a href="{% url 'employer_detail' employee.employer.id %}" class="pv-link">{{ employee.employer.name_en }}</a>
+                    {% else %}<span class="text-muted">-</span>{% endif %}
+                </div>
+                <div class="pv-summary-line">
+                    <i class="ti ti-id-badge"></i>
+                    <span class="pv-summary-label">{% translate 'employee_tax_id' request.session.language %}</span>
+                    <span class="pv-strong">{{ employee.identification_number|default:"-" }}</span>
+                    {% if employee.identification_number %}
+                    <button type="button" class="pv-copy" data-copy="{{ employee.identification_number }}"
+                            onclick="pvCopy(this)" title="{% translate 'copy' request.session.language %}"><i class="ti ti-copy"></i></button>
+                    {% endif %}
+                </div>
+
+                <div class="pv-summary-facts">
+                    <span><i class="ti ti-calendar"></i> {% translate 'date_of_birth' request.session.language %}
+                        <b>{{ employee.profile.date_of_birth|date:'d/m/Y'|default:"-" }}</b>
+                        <button type="button" class="pv-copy" data-copy="{{ employee.profile.date_of_birth|date:'d/m/Y' }}"
+                                onclick="pvCopy(this)" title="{% translate 'copy' request.session.language %}"><i class="ti ti-copy"></i></button>
+                    </span>
+                    <span>{% translate 'age' request.session.language %} <b>{{ employee.age|default:"-" }}</b></span>
+                    <span><i class="ti ti-user"></i> <b>{{ employee.profile.get_gender_display|default:"-" }}</b></span>
+                    <span><i class="ti ti-flag"></i> {% translate 'nationality' request.session.language %}
+                        <b>{{ employee.profile.nationality.name|default:"-" }}</b></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="pv-summary-chips">
+            <span class="pv-chip pv-chip-{{ employee.passport_status }}">
+                <i class="ti ti-passport"></i>
+                {% translate 'passport' request.session.language %} {{ employee.passport_expiry_date|date:'d/m/Y'|default:"-" }}
+            </span>
+            <span class="pv-chip pv-chip-{{ employee.visa_status }}">
+                <i class="ti ti-id"></i>
+                {% translate 'visa' request.session.language %} {{ employee.visa_expiry_date|date:'d/m/Y'|default:"-" }}
+            </span>
+            <span class="pv-chip pv-chip-{{ employee.work_permit_status }}">
+                <i class="ti ti-clipboard-certificate"></i>
+                {% translate 'work_permit' request.session.language %} {{ employee.work_permit_expiry_date|date:'d/m/Y'|default:"-" }}
+            </span>
+            <span class="pv-chip">
+                <i class="ti ti-calendar-stats"></i>
+                {% translate '90_day_report' request.session.language %} {{ employee.report_90day_date|date:'d/m/Y'|default:"-" }}
+            </span>
+        </div>
+    </div>
+
+    <!-- ============ Tabs ============ -->
+    <ul class="nav nav-tabs pv-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" type="button" role="tab"
+                    data-bs-toggle="tab" data-bs-target="#pvEmployeeData">
+                <i class="ti ti-user me-1"></i>{% translate 'employee_data' request.session.language %}
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" type="button" role="tab"
+                    data-bs-toggle="tab" data-bs-target="#pvAttachedFiles">
+                <i class="ti ti-paperclip me-1"></i>{% translate 'attached_files' request.session.language %}
+                <span class="pv-tab-badge">{{ documents|length }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content pv-tab-content">
+        <!-- ============ Employee Data ============ -->
+        <div class="tab-pane fade show active" id="pvEmployeeData" role="tabpanel">
+
+            <!-- Contact & Login -->
+            <div class="pv-section">
+                <div class="pv-section-head"><i class="ti ti-address-book"></i>{% translate 'contact_and_login' request.session.language %}</div>
+                <div class="pv-grid pv-grid-4">
+                    <div class="pv-field">
+                        <label>{% translate 'phone_number' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.phone|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'email' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.login_email|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'email_password' request.session.language %}</label>
+                        <div class="pv-value">-</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'outsource_code' request.session.language %}</label>
+                        <div class="pv-value">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Passport -->
+            <div class="pv-section">
+                <div class="pv-section-head"><i class="ti ti-passport"></i>{% translate 'passport' request.session.language %}</div>
+                <div class="pv-grid pv-grid-5">
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'passport_number' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.passport_number|default:"-" }}
+                            {% if employee.passport_number %}<button type="button" class="pv-copy" data-copy="{{ employee.passport_number }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'passport_issue_place' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.profile.passport_issue_place|default:"-" }}
+                            {% if employee.profile.passport_issue_place %}<button type="button" class="pv-copy" data-copy="{{ employee.profile.passport_issue_place }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'passport_issuance_date' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.profile.passport_issue_date|date:'d/m/Y'|default:"-" }}
+                            {% if employee.profile.passport_issue_date %}<button type="button" class="pv-copy" data-copy="{{ employee.profile.passport_issue_date|date:'d/m/Y' }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'passport_types' request.session.language %}</label>
+                        <div class="pv-value">-</div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'passport_expiry_date' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.passport_expiry_date|date:'d/m/Y'|default:"-" }}
+                            {% if employee.passport_expiry_date %}<button type="button" class="pv-copy" data-copy="{{ employee.passport_expiry_date|date:'d/m/Y' }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visa -->
+            <div class="pv-section">
+                <div class="pv-section-head"><i class="ti ti-id"></i>{% translate 'visa' request.session.language %}</div>
+                <div class="pv-grid pv-grid-5">
+                    <div class="pv-field">
+                        <label>{% translate 'visa_types' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.visa_type|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'visa_issuance_location' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.visa_issue_place|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'visa_endorsement_date' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.visa_stamp_date|date:'d/m/Y'|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'visa_endorsement_number' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.profile.visa_number|default:"-" }}
+                            {% if employee.profile.visa_number %}<button type="button" class="pv-copy" data-copy="{{ employee.profile.visa_number }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'visa_expiry_date' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.visa_expiry_date|date:'d/m/Y'|default:"-" }}
+                            {% if employee.visa_expiry_date %}<button type="button" class="pv-copy" data-copy="{{ employee.visa_expiry_date|date:'d/m/Y' }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Work Permit -->
+            <div class="pv-section">
+                <div class="pv-section-head"><i class="ti ti-clipboard-certificate"></i>{% translate 'work_permit' request.session.language %}</div>
+                <div class="pv-grid pv-grid-4">
+                    <div class="pv-field">
+                        <label>{% translate 'license_type_resolution_group' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.work_permit_type|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'work_permit_number' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.work_permit_number|default:"-" }}
+                            {% if employee.work_permit_number %}<button type="button" class="pv-copy" data-copy="{{ employee.work_permit_number }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'identification_number' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.identification_number|default:"-" }}
+                            {% if employee.identification_number %}<button type="button" class="pv-copy" data-copy="{{ employee.identification_number }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'pink_card_number' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.pink_card_number|default:"-" }}
+                            {% if employee.pink_card_number %}<button type="button" class="pv-copy" data-copy="{{ employee.pink_card_number }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="pv-grid pv-grid-4 mt-2">
+                    <div class="pv-field">
+                        <label>{% translate 'date_the_work_permit_was_issued' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.work_permit_issue_date|date:'d/m/Y'|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'work_permit_expiration_date' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.work_permit_expiry_date|date:'d/m/Y'|default:"-" }}
+                            {% if employee.work_permit_expiry_date %}<button type="button" class="pv-copy" data-copy="{{ employee.work_permit_expiry_date|date:'d/m/Y' }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate '90_day_reporting_day' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.report_90day_date|date:'d/m/Y'|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field pv-field-hl">
+                        <label>{% translate 'ra_number_outsource' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.profile.ra_number|default:"-" }}
+                            {% if employee.profile.ra_number %}<button type="button" class="pv-copy" data-copy="{{ employee.profile.ra_number }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="pv-grid pv-grid-2 mt-2">
+                    <div class="pv-field">
+                        <label>{% translate 'position' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.profile.job_position|default:"-" }}
+                            {% if employee.profile.job_position %}<button type="button" class="pv-copy" data-copy="{{ employee.profile.job_position }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'job_description_nature_of_work' request.session.language %}</label>
+                        <div class="pv-value">
+                            {{ employee.profile.job_description|default:"-" }}
+                            {% if employee.profile.job_description %}<button type="button" class="pv-copy" data-copy="{{ employee.profile.job_description }}" onclick="pvCopy(this)"><i class="ti ti-copy"></i></button>{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 90-Day Report History -->
+            <div class="pv-section">
+                <div class="pv-section-head"><i class="ti ti-calendar-stats"></i>{% translate '90_day_report' request.session.language %} {% translate 'history' request.session.language %}</div>
+                <div class="pv-grid pv-grid-4">
+                    <div class="pv-field">
+                        <label>{% translate '90_day_report_start_date' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.report_90day_start_date|date:'d/m/Y'|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate '90_day_reporting_day' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.report_90day_date|date:'d/m/Y'|default:"-" }}</div>
+                    </div>
+                </div>
+                {% if report_90day_records %}
+                <div class="table-responsive mt-2">
+                    <table class="table table-sm align-middle pv-table mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width:60px;">#</th>
+                                <th>{% translate 'report_date' request.session.language %}</th>
+                                <th>{% translate 'recorded_by' request.session.language %}</th>
+                                <th>{% translate 'recorded_at' request.session.language %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in report_90day_records %}
+                            <tr>
+                                <td>{{ forloop.counter }}</td>
+                                <td class="fw-medium">{{ record.report_date|date:'d M Y' }}</td>
+                                <td>{{ record.created_by.username|default:'-' }}</td>
+                                <td>{{ record.created_at|date:'d M Y H:i' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
                 {% else %}
-                <span class="text-muted">-</span>
+                <p class="text-muted small mb-0 mt-2">{% translate 'no_90_day_report_record_yet' request.session.language %}</p>
                 {% endif %}
             </div>
-        </div>
-    </div>
 
-    <div class="preview-grid mt-3">
-        <div><label>{% translate 'name_en' request.session.language %}</label><span class="fw-bold">{{ employee.profile.prefix_en }} {{ employee.full_name_en }}</span></div>
-        <div><label>{% translate 'name_th' request.session.language %}</label><span class="fw-bold">{{ employee.profile.title_th }} {{ employee.profile.name_th|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid mt-3 preview-grid-6">
-        <div><label>{% translate 'date_of_birth' request.session.language %}</label><span class="fw-bold">{{ employee.profile.date_of_birth|default:"-" }}</span></div>
-        <div><label>{% translate 'age' request.session.language %}</label><span class="fw-bold">{{ employee.age|default:"-" }}</span></div>
-        <div><label>{% translate 'sex' request.session.language %}</label><span class="fw-bold">{{ employee.profile.get_gender_display|default:"-" }}</span></div>
-        <div><label>{% translate 'nationality' request.session.language %}</label><span class="fw-bold">{{ employee.profile.nationality.name|default:"-" }}</span></div>
-        <div><label>{% translate 'height' request.session.language %}</label><span class="fw-bold">{{ employee.profile.height_cm|default:"-" }}</span></div>
-        <div><label>{% translate 'weight' request.session.language %}</label><span class="fw-bold">{{ employee.profile.weight_kg|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid mt-3">
-        <div><label>{% translate 'fathers_name' request.session.language %}</label><span>{{ employee.profile.father_name|default:"-" }}</span></div>
-        <div><label>{% translate 'mothers_name' request.session.language %}</label><span>{{ employee.profile.mother_name|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid mt-3 preview-grid-4">
-        <div><label>{% translate 'passport_number' request.session.language %}</label><span class="fw-bold">{{ employee.passport_number|default:"-" }}</span></div>
-        <div><label>{% translate 'passport_issue_place' request.session.language %}</label><span class="fw-bold">{{ employee.profile.passport_issue_place|default:"-" }}</span></div>
-        <div><label>{% translate 'passport_issuance_date' request.session.language %}</label><span class="fw-bold">{{ employee.profile.passport_issue_date|default:"-" }}</span></div>
-        <div><label>{% translate 'passport_types' request.session.language %}</label><span class="fw-bold">-</span></div>
-    </div>
-    <div class="preview-grid mt-2">
-        <div><label>{% translate 'passport_expiry_date' request.session.language %}</label>
-            <span class="fw-bold {% if employee.passport_status == 'expired' %}text-danger{% elif employee.passport_status == 'expiring_soon' %}text-warning{% endif %}">
-                {{ employee.passport_expiry_date|default:"-" }}
-            </span>
-        </div>
-    </div>
-</div>
-
-<hr>
-
-<div class="preview-section">
-    <h6 class="preview-header">{% translate 'work_permits_and_visas' request.session.language %}</h6>
-    <div class="preview-grid preview-grid-4">
-        <div><label>{% translate 'work_permit_number' request.session.language %}</label><span class="fw-bold">{{ employee.work_permit_number|default:"-" }}</span></div>
-        <div><label>{% translate 'date_the_work_permit_was_issued' request.session.language %}</label><span class="fw-bold">{{ employee.work_permit_issue_date|default:"-" }}</span></div>
-        <div><label>{% translate 'work_permit_expiration_date' request.session.language %}</label>
-            <span class="fw-bold {% if employee.work_permit_status == 'expired' %}text-danger{% elif employee.work_permit_status == 'expiring_soon' %}text-warning{% endif %}">
-                {{ employee.work_permit_expiry_date|default:"-" }}
-            </span>
-        </div>
-        <div><label>{% translate 'license_type_resolution_group' request.session.language %}</label><span class="fw-bold">{{ employee.work_permit_type|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid preview-grid-4 mt-2">
-        <div><label>{% translate 'visa_types' request.session.language %}</label><span>{{ employee.profile.visa_type|default:"-" }}</span></div>
-        <div><label>{% translate 'visa_issuance_location' request.session.language %}</label><span>{{ employee.profile.visa_issue_place|default:"-" }}</span></div>
-        <div><label>{% translate 'visa_stamp_date' request.session.language %}</label><span>{{ employee.profile.visa_stamp_date|default:"-" }}</span></div>
-        <div><label>{% translate 'visa_number' request.session.language %}</label><span>{{ employee.profile.visa_number|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid mt-2">
-        <div><label>{% translate 'visa_expiry_date' request.session.language %}</label>
-            <span class="{% if employee.visa_status == 'expired' %}text-danger{% elif employee.visa_status == 'expiring_soon' %}text-warning{% endif %}">
-                {{ employee.visa_expiry_date|default:"-" }}
-            </span>
-        </div>
-        <div><label>{% translate '90_day_reporting_day' request.session.language %}</label><span>{{ employee.report_90day_date|default:"-" }}</span></div>
-    </div>
-</div>
-
-<hr>
-
-<div class="preview-section">
-    <h6 class="preview-header">{% translate '90_day_report' request.session.language %} {% translate 'history' request.session.language %}</h6>
-    <div class="preview-grid mt-2">
-        <div><label>{% translate '90_day_report_start_date' request.session.language %}</label><span class="fw-bold">{{ employee.report_90day_start_date|date:'d M Y'|default:"-" }}</span></div>
-        <div><label>{% translate '90_day_reporting_day' request.session.language %}</label><span class="fw-bold">{{ employee.report_90day_date|date:'d M Y'|default:"-" }}</span></div>
-    </div>
-    {% if report_90day_records %}
-    <div class="table-responsive mt-3">
-        <table class="table table-sm align-middle mb-0">
-            <thead>
-                <tr>
-                    <th style="width:60px;">#</th>
-                    <th>{% translate 'report_date' request.session.language %}</th>
-                    <th>{% translate 'recorded_by' request.session.language %}</th>
-                    <th>{% translate 'recorded_at' request.session.language %}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for record in report_90day_records %}
-                <tr>
-                    <td>{{ forloop.counter }}</td>
-                    <td class="fw-medium">{{ record.report_date|date:'d M Y' }}</td>
-                    <td>{{ record.created_by.username|default:'-' }}</td>
-                    <td>{{ record.created_at|date:'d M Y H:i' }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% else %}
-    <p class="text-muted mb-0 mt-3">{% translate 'no_90_day_report_record_yet' request.session.language %}</p>
-    {% endif %}
-</div>
-
-<hr>
-
-<div class="preview-section">
-    <h6 class="preview-header">{% translate 'employment_and_contact' request.session.language %}</h6>
-    <div class="preview-grid preview-grid-3">
-        <div><label>{% translate 'position' request.session.language %}</label><span class="fw-bold">{{ employee.profile.job_position|default:"-" }}</span></div>
-        <div><label>{% translate 'nature_of_work' request.session.language %}</label><span class="fw-bold">{{ employee.profile.job_description|default:"-" }}</span></div>
-        <div><label>{% translate 'start_day' request.session.language %}</label><span>{{ employee.start_date|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid preview-grid-4 mt-2">
-        <div><label>{% translate 'work_age' request.session.language %}</label><span>{{ employee.years_of_service|default:"-" }}</span></div>
-        <div><label>{% translate 'phone_number' request.session.language %}</label><span>{{ employee.profile.phone|default:"-" }}</span></div>
-        <div><label>{% translate 'email' request.session.language %}</label><span>{{ employee.login_email|default:"-" }}</span></div>
-        <div><label>{% translate 'email_code' request.session.language %}</label><span>-</span></div>
-    </div>
-    <div class="preview-grid mt-2">
-        <div><label>{% translate 'outsource_code' request.session.language %}</label><span>-</span></div>
-    </div>
-</div>
-
-<hr>
-
-<div class="preview-section">
-    <h6 class="preview-header">{% translate 'official_documents' request.session.language %}</h6>
-    <div class="preview-grid preview-grid-4">
-        <div><label>{% translate 'ra_number_outsource' request.session.language %}</label><span class="fw-bold">{{ employee.profile.ra_number|default:"-" }}</span></div>
-        <div><label>{% translate 'application_number' request.session.language %}</label><span>{{ employee.profile.application_number|default:"-" }}</span></div>
-        <div><label>{% translate 'worker_reference_number' request.session.language %}</label><span>{{ employee.profile.worker_reference_number|default:"-" }}</span></div>
-        <div><label>{% translate 'identification_number' request.session.language %}</label><span class="fw-bold">{{ employee.identification_number|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid preview-grid-4 mt-2">
-        <div><label>{% translate 'worker_code_company' request.session.language %}</label><span>{{ employee.profile.worker_employer_code|default:"-" }}</span></div>
-        <div><label>{% translate 'department' request.session.language %}</label><span>{{ employee.work_department|default:"-" }}</span></div>
-        <div><label>{% translate 'pink_card_number' request.session.language %}</label><span>{{ employee.pink_card_number|default:"-" }}</span></div>
-        <div><label>{% translate 'taxpayer_id_number' request.session.language %}</label><span>{{ employee.tax_id_number|default:"-" }}</span></div>
-    </div>
-    <div class="preview-grid preview-grid-2 mt-2">
-        <div><label>{% translate 'bank_name' request.session.language %}</label><span>{{ employee.profile.bank_name|default:"-" }}</span></div>
-        <div><label>{% translate 'account_number' request.session.language %}</label><span>{{ employee.profile.bank_account_number|default:"-" }}</span></div>
-    </div>
-</div>
-
-<hr>
-
-<div class="preview-section">
-    <h6 class="preview-header">{% translate 'guarantee' request.session.language %}</h6>
-    <div class="preview-grid preview-grid-4">
-        <div><label>{% translate 'types_of_insurance' request.session.language %}</label><span>{{ employee.profile.insurance_type|default:"-" }}</span></div>
-        <div><label>{% translate 'disease_screening_hospital' request.session.language %}</label><span>{{ employee.profile.diagnosed_hospital|default:"-" }}</span></div>
-        <div><label>{% translate 'medical_certificate' request.session.language %}</label><span>-</span></div>
-        <div><label>{% translate 'insurance_attachment' request.session.language %}</label><span>-</span></div>
-    </div>
-</div>
-
-<hr>
-
-<div class="preview-section">
-    <h6 class="preview-header">{% translate 'attachment' request.session.language %}</h6>
-    <div class="preview-grid preview-grid-4">
-        {% for dt in doc_types %}
-        <div>
-            <label>{{ forloop.counter }}. {{ dt.name }}</label>
-            {% with doc=documents|get_item:dt.code %}
-            {% if doc %}
-            <div class="mt-1">
-                <a href="{{ doc.file.url }}" target="_blank" class="btn btn-sm btn-success">
-                    <i class="ti ti-eye me-1"></i>{% translate 'watch' request.session.language %}
-                </a>
-                <a href="{{ doc.file.url }}" download class="btn btn-sm btn-danger">
-                    <i class="ti ti-file-type-pdf me-1"></i>PDF
-                </a>
+            <!-- Employment -->
+            <div class="pv-section">
+                <div class="pv-section-head"><i class="ti ti-briefcase"></i>{% translate 'employment' request.session.language %}</div>
+                <div class="pv-grid pv-grid-5">
+                    <div class="pv-field">
+                        <label>{% translate 'work_start_date' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.start_date|date:'d/m/Y'|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'work_age' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.years_of_service|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'request_number' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.application_number|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'worker_reference_number' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.worker_reference_number|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'worker_code_company' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.worker_employer_code|default:"-" }}</div>
+                    </div>
+                </div>
+                <div class="pv-grid pv-grid-4 mt-2">
+                    <div class="pv-field">
+                        <label>{% translate 'department' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.work_department|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'taxpayer_id_number' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.tax_id_number|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'bank_name' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.bank_name|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'account_number' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.bank_account_number|default:"-" }}</div>
+                    </div>
+                </div>
             </div>
-            {% else %}
-            <span class="text-muted">{% translate 'no_documents' request.session.language %}</span>
-            {% endif %}
-            {% endwith %}
+
+            <!-- Insurance -->
+            <div class="pv-section">
+                <div class="pv-section-head"><i class="ti ti-shield-check"></i>{% translate 'insurance' request.session.language %}</div>
+                <div class="pv-grid pv-grid-4">
+                    <div class="pv-field">
+                        <label>{% translate 'types_of_insurance' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.insurance_type|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'disease_screening_hospital' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.profile.diagnosed_hospital|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'medical_certificate' request.session.language %}</label>
+                        <div class="pv-value">-</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'insurance_attachment' request.session.language %}</label>
+                        <div class="pv-value">-</div>
+                    </div>
+                </div>
+            </div>
         </div>
-        {% endfor %}
+
+        <!-- ============ Attached Files ============ -->
+        <div class="tab-pane fade" id="pvAttachedFiles" role="tabpanel">
+            <div class="pv-section">
+                <div class="pv-grid pv-grid-4">
+                    {% for dt in doc_types %}
+                    <div class="pv-doc">
+                        <label><span class="pv-doc-no">{{ forloop.counter }}</span> {{ dt.name }}</label>
+                        {% with doc=documents|get_item:dt.code %}
+                        {% if doc %}
+                        <div class="d-flex gap-2 mt-1">
+                            <a href="{{ doc.file.url }}" target="_blank" class="btn btn-sm btn-success">
+                                <i class="ti ti-eye me-1"></i>{% translate 'watch' request.session.language %}
+                            </a>
+                            <a href="{{ doc.file.url }}" download class="btn btn-sm btn-danger">
+                                <i class="ti ti-file-type-pdf me-1"></i>PDF
+                            </a>
+                        </div>
+                        {% else %}
+                        <span class="text-muted small">{% translate 'no_documents' request.session.language %}</span>
+                        {% endif %}
+                        {% endwith %}
+                    </div>
+                    {% empty %}
+                    <p class="text-muted small mb-0">{% translate 'no_documents' request.session.language %}</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
     </div>
 </div>
+
+<style>
+    /* ===== Preview Data modal (self-contained, works on any page) ===== */
+    .modal-content:has(.pv-wrap) .modal-header {
+        background: linear-gradient(135deg, #ff8a3d, #ff6b1a);
+        border-bottom: none;
+    }
+    .modal-content:has(.pv-wrap) .modal-header .modal-title,
+    .modal-content:has(.pv-wrap) .modal-header .close { color: #fff; }
+    .modal-content:has(.pv-wrap) .modal-body { background: #f7f8fc; }
+
+    .pv-wrap { font-size: 13.5px; color: #212b36; }
+
+    /* Summary card */
+    .pv-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        justify-content: space-between;
+        padding: 16px;
+        border: 1px solid #ffe1c2;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #fffaf4 0%, #ffffff 60%);
+    }
+    .pv-summary-main { display: flex; gap: 14px; min-width: 0; flex: 1 1 340px; }
+    .pv-photo {
+        width: 96px; height: 116px; flex: 0 0 96px;
+        object-fit: cover; border-radius: 8px; border: 1px solid #e2e6ef; background: #f1f3f7;
+    }
+    .pv-summary-text { min-width: 0; }
+    .pv-name { font-size: 18px; font-weight: 700; color: #212b36; line-height: 1.25; }
+    .pv-name-th { color: #7b8794; margin-bottom: 8px; }
+    .pv-summary-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+    .pv-summary-line .ti { color: #ff8c00; font-size: 15px; }
+    .pv-summary-label { color: #8a94a6; }
+    .pv-strong { font-weight: 700; }
+    .pv-link { color: #ff8c00; font-weight: 600; text-decoration: none; }
+    .pv-link:hover { text-decoration: underline; }
+    .pv-summary-facts { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; color: #667085; }
+    .pv-summary-facts b { color: #212b36; }
+
+    /* Status chips */
+    .pv-summary-chips { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; flex: 0 0 auto; }
+    .pv-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+        white-space: nowrap; border: 1px solid #e4e7ec; background: #f2f4f7; color: #475467;
+    }
+    .pv-chip .ti { font-size: 14px; }
+    .pv-chip-valid { background: #e8f7ee; border-color: #b7e4c7; color: #1a7f37; }
+    .pv-chip-expiring_soon { background: #fff4e5; border-color: #ffd8a8; color: #b45309; }
+    .pv-chip-expired { background: #fdecec; border-color: #f5c2c0; color: #b42318; }
+
+    /* Tabs */
+    .pv-tabs { margin-top: 18px; border-bottom: 2px solid #eef0f5; }
+    .pv-tabs .nav-link {
+        border: none; color: #667085; font-weight: 600; padding: 9px 16px;
+        background: transparent; border-bottom: 3px solid transparent; border-radius: 0;
+    }
+    .pv-tabs .nav-link:hover { color: #ff8c00; }
+    .pv-tabs .nav-link.active { color: #ff8c00; border-bottom-color: #ff8c00; background: transparent; }
+    .pv-tab-badge {
+        display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px;
+        background: #fff1e0; color: #b45309; font-size: 11px; font-weight: 700;
+    }
+    .pv-tab-content { padding-top: 4px; }
+
+    /* Sections */
+    .pv-section { margin-top: 18px; }
+    .pv-section-head {
+        display: flex; align-items: center; gap: 8px;
+        font-size: 14px; font-weight: 700; color: #212b36;
+        border-left: 4px solid #ff8c00; padding-left: 10px; margin-bottom: 12px;
+    }
+    .pv-section-head .ti { color: #ff8c00; font-size: 16px; }
+
+    /* Fields */
+    .pv-grid { display: grid; gap: 12px 20px; }
+    .pv-grid-2 { grid-template-columns: repeat(2, 1fr); }
+    .pv-grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .pv-grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .pv-grid-5 { grid-template-columns: repeat(5, 1fr); }
+    .pv-field label, .pv-doc label {
+        display: block; font-size: 11.5px; color: #8a94a6; margin-bottom: 3px; font-weight: 500;
+    }
+    .pv-value { font-size: 13.5px; font-weight: 500; color: #212b36; word-break: break-word; }
+    .pv-field-hl {
+        background: #fff7e6; border: 1px solid #ffe0b2; border-left: 3px solid #ff8c00;
+        border-radius: 6px; padding: 8px 10px;
+    }
+    .pv-field-hl label { color: #b45309; }
+    .pv-field-hl .pv-value { font-weight: 700; color: #1f2937; }
+
+    /* Copy button */
+    .pv-copy {
+        border: none; background: transparent; color: #b0b7c3; cursor: pointer;
+        padding: 1px 4px; margin-left: 4px; line-height: 1; vertical-align: middle;
+    }
+    .pv-copy:hover { color: #ff8c00; }
+    .pv-copy.copied { color: #1a7f37; }
+
+    /* 90-day table */
+    .pv-table thead th { font-size: 12px; color: #8a94a6; font-weight: 600; border-bottom: 1px solid #eef0f5; }
+    .pv-table td { font-size: 13px; }
+
+    /* Documents */
+    .pv-doc { padding: 10px 12px; border: 1px solid #eef0f5; border-radius: 8px; background: #fff; }
+    .pv-doc-no {
+        display: inline-grid; place-items: center; width: 18px; height: 18px;
+        border-radius: 50%; background: #fff1e0; color: #b45309; font-size: 11px; font-weight: 700;
+    }
+
+    @media (max-width: 768px) {
+        .pv-summary-chips { align-items: flex-start; }
+        .pv-grid-2, .pv-grid-3, .pv-grid-4, .pv-grid-5 { grid-template-columns: repeat(2, 1fr); }
+    }
+</style>

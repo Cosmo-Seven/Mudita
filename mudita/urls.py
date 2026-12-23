@@ -485,6 +485,21 @@ urlpatterns = (
         path("dashboard/workflow/jobs/<uuid:pk>/update/", workflow_job_views.workflow_job_update, name="workflow_job_update"),
         path("dashboard/workflow/jobs/<uuid:pk>/delete/", workflow_job_views.workflow_job_delete, name="workflow_job_delete"),
         path(
+            "dashboard/workflow/appointments/create/",
+            workflow_views.workflow_appointment_modal,
+            name="workflow_appointment_create",
+        ),
+        path(
+            "dashboard/workflow/appointments/create/submit/",
+            workflow_views.workflow_appointment_save,
+            name="workflow_appointment_save",
+        ),
+        path(
+            "dashboard/workflow/appointments/day/",
+            workflow_views.workflow_appointments_day,
+            name="workflow_appointments_day",
+        ),
+        path(
             "dashboard/workflow/notification/",
             workflow_views.workflow_dashboard,
             {"workflow_type_code": "employer_entry_change"},

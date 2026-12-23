@@ -371,6 +371,151 @@ def employee_workflow_quick_enroll(request, employee_id, workflow_type_code):
     return redirect(next_url)
 
 
+def _appointment_modal_context(initial_date="", values=None, errors=None):
+    """Appointment ထည့်တဲ့ modal အတွက် context — workflow type, employee list
+    နဲ့ ရွေးထားတဲ့ date ကို စုစည်းပေးသည်။"""
+    values = values or {}
+    if initial_date and "appointment_date" not in values:
+        values["appointment_date"] = initial_date
+    return {
+        "workflow_types": WorkflowTypeModel.objects.filter(is_deleted=False).order_by("order", "name"),
+        "employees": EmployeeModel.objects.filter(is_deleted=False).select_related("employer").order_by("full_name_en"),
+        "values": values,
+        "errors": errors or {},
+    }
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("add_employeeworkflowmodel")
+def workflow_appointment_modal(request):
+    """ကယ်လင်ဒါ ရက် cell ကို နှိပ်တဲ့အခါ ဖွင့်တဲ့ 'Add Appointment' modal —
+    workflow type, employee နဲ့ ရက်စွဲ ရွေးပြီး appointment သတ်မှတ်နိုင်သည်။
+    ရက်စွဲကို ကယ်လင်ဒါက နှိပ်လိုက်တဲ့ ရက်နဲ့ pre-fill လုပ်ပေးသည်။"""
+    ensure_default_workflow_types()
+    initial_date = request.GET.get("date", "").strip()
+    if initial_date:
+        try:
+            date.fromisoformat(initial_date)
+        except ValueError:
+            initial_date = ""
+    context = _appointment_modal_context(
+        initial_date=initial_date or date.today().isoformat()
+    )
+    return render(request, "dashboard/components/workflow_appointment_modal_content.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("add_employeeworkflowmodel")
+@require_POST
+def workflow_appointment_save(request):
+    """Modal က submit လုပ်တဲ့အခါ — ရွေးထားတဲ့ employee ကို အဲ့ workflow type
+    ထဲ မရှိသေးရင် အလိုအလျောက် enroll (get_or_start) လုပ်ပြီး appointment_date
+    ကို သတ်မှတ်သည်။ ပြီးရင် HX-Trigger နဲ့ နောက်ကွယ်က ကယ်လင်ဒါကို refresh
+    လုပ်စေသည်။"""
+    ensure_default_workflow_types()
+    values = {
+        "appointment_date": request.POST.get("appointment_date", "").strip(),
+        "workflow_type_id": request.POST.get("workflow_type_id", "").strip(),
+        "employee_id": request.POST.get("employee_id", "").strip(),
+    }
+    errors = {}
+
+    appointment_date = None
+    if values["appointment_date"]:
+        try:
+            appointment_date = date.fromisoformat(values["appointment_date"])
+        except ValueError:
+            errors["appointment_date"] = "Enter a valid date."
+    else:
+        errors["appointment_date"] = "Choose an appointment date."
+
+    workflow_type = WorkflowTypeModel.objects.filter(
+        id=values["workflow_type_id"], is_deleted=False
+    ).first() if values["workflow_type_id"] else None
+    if not workflow_type:
+        errors["workflow_type_id"] = "Choose a work type."
+
+    employee = EmployeeModel.objects.filter(
+        id=values["employee_id"], is_deleted=False
+    ).first() if values["employee_id"] else None
+    if not employee:
+        errors["employee_id"] = "Choose an employee."
+
+    if errors:
+        context = _appointment_modal_context(values=values, errors=errors)
+        return render(request, "dashboard/components/workflow_appointment_modal_content.html", context)
+
+    with transaction.atomic():
+        workflow, _ = EmployeeWorkflowModel.get_or_start(
+            employee, workflow_type, user=request.user
+        )
+        workflow.appointment_date = appointment_date
+        workflow.updated_by = request.user
+        workflow.save(update_fields=["appointment_date", "updated_by", "updated_at"])
+
+    context = _appointment_modal_context(values=values)
+    context.update({
+        "saved": True,
+        "saved_employee": employee,
+        "saved_workflow_type": workflow_type,
+        "saved_date": appointment_date,
+    })
+    response = render(request, "dashboard/components/workflow_appointment_modal_content.html", context)
+    response["HX-Trigger"] = "workflowAppointmentSaved"
+    return response
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_workflowtypemodel")
+def workflow_appointments_day(request):
+    """ကယ်လင်ဒါ ရက် cell ပေါ်ရှိ counter ကို နှိပ်တဲ့အခါ — အဲ့ရက်အတွင်း
+    appointment ရှိတဲ့ employee တွေကို စာရင်းပြသည့် modal ကို render လုပ်သည်။
+    Calendar counter နဲ့ တူညီအောင် cancelled record များကို ဖယ်ထားသည်။"""
+    day_raw = request.GET.get("date", "").strip()
+    try:
+        day = date.fromisoformat(day_raw)
+    except ValueError:
+        day = date.today()
+
+    search = request.GET.get("search", "").strip()
+
+    appointments = (
+        EmployeeWorkflowModel.objects.filter(
+            workflow_type__is_deleted=False,
+            is_deleted=False,
+            appointment_date=day,
+        )
+        .exclude(status="cancelled")
+        .select_related(
+            "employee",
+            "employee__employer",
+            "employee__employee_details",
+            "employee__employee_details__nationality",
+            "workflow_type",
+            "workflow_job",
+        )
+        .order_by("employee__full_name_en")
+    )
+    if search:
+        appointments = appointments.filter(
+            Q(employee__full_name_en__icontains=search)
+            | Q(employee__employee_details__name_th__icontains=search)
+            | Q(employee__identification_number__icontains=search)
+            | Q(employee__passport_number__icontains=search)
+            | Q(employee__employer__name_en__icontains=search)
+            | Q(workflow_type__name__icontains=search)
+            | Q(project_name__icontains=search)
+        )
+
+    context = {
+        "day": day,
+        "appointments": appointments,
+        "appointment_count": appointments.count(),
+        "search": search,
+    }
+    return render(request, "dashboard/components/workflow_appointments_modal_content.html", context)
+
+
 @custom_login_required("dashboard_login")
 @role_permission_required("view_employeeworkflowmodel")
 def workflow_dashboard(request, workflow_type_code="employer_entry_change"):

@@ -4,6 +4,35 @@
     var STATIC_URL = "{% get_static_prefix %}";
 </script>
 
+<script>
+    // Preview Data modal — value ကို clipboard သို့ ကူးယူသည်
+    function pvCopy(btn) {
+        var text = btn.getAttribute('data-copy') || '';
+        var icon = btn.querySelector('i');
+        var original = icon ? icon.className : '';
+        var done = function () {
+            btn.classList.add('copied');
+            if (icon) { icon.className = 'ti ti-check'; }
+            setTimeout(function () {
+                btn.classList.remove('copied');
+                if (icon) { icon.className = original; }
+            }, 1200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {});
+        } else {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+    }
+</script>
+
 <!-- jQuery (MUST LOAD FIRST) -->
 <script src="{% static 'dashboard/js/jquery-3.7.1.min.js' %}"></script>
 

@@ -37,6 +37,38 @@
       </div>
     </div>
 
+    <div class="modal fade" id="appointmentModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="appointmentModalContent">
+          <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="appointmentsListModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" id="appointmentsListModalContent">
+          <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="employeePreviewModal" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">{% translate 'preview_data' request.session.language %}</h5>
+            <button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button>
+          </div>
+          <div class="modal-body" id="employeePreviewBody" style="max-height: 75vh; overflow-y: auto;">
+            <div class="text-center py-5">
+              <div class="spinner-border text-primary" role="status"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -165,4 +197,79 @@
     }
   }
 </style>
+
+<script>
+  function openAppointmentModal(dateStr) {
+    const contentBox = document.getElementById('appointmentModalContent');
+    contentBox.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+
+    const modal = new bootstrap.Modal(document.getElementById('appointmentModal'));
+    modal.show();
+
+    htmx.ajax('GET', `{% url 'workflow_appointment_create' %}?date=${encodeURIComponent(dateStr || '')}`, {
+      target: '#appointmentModalContent',
+      swap: 'innerHTML',
+    });
+  }
+
+  function openAppointmentsModal(dateStr) {
+    const contentBox = document.getElementById('appointmentsListModalContent');
+    contentBox.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+
+    const modal = new bootstrap.Modal(document.getElementById('appointmentsListModal'));
+    modal.show();
+
+    htmx.ajax('GET', `{% url 'workflow_appointments_day' %}?date=${encodeURIComponent(dateStr || '')}`, {
+      target: '#appointmentsListModalContent',
+      swap: 'innerHTML',
+    });
+  }
+
+  // Appointment day list modal ထဲက employee information ကို Preview Data modal နဲ့ ပြသည်
+  function openEmployeePreviewFromDay(employeeId, dateStr) {
+    const dayModalEl = document.getElementById('appointmentsListModal');
+    const dayModal = bootstrap.Modal.getInstance(dayModalEl);
+
+    const showPreview = function () {
+      const body = document.getElementById('employeePreviewBody');
+      body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>';
+
+      new bootstrap.Modal(document.getElementById('employeePreviewModal')).show();
+
+      fetch(`/dashboard/employee/preview/${employeeId}/`)
+        .then(res => res.text())
+        .then(html => { body.innerHTML = html; })
+        .catch(() => { body.innerHTML = '<p class="text-danger text-center">Failed to load data.</p>'; });
+
+      // Preview ပိတ်ရင် day list modal ကို ပြန်ဖွင့်ပေးမယ်
+      document.getElementById('employeePreviewModal').addEventListener('hidden.bs.modal', function () {
+        if (dateStr) { openAppointmentsModal(dateStr); }
+      }, { once: true });
+    };
+
+    // Stacked modal ပြဿနာ မဖြစ်အောင် day modal ပိတ်ပြီးမှ preview ဖွင့်
+    if (dayModal) {
+      dayModalEl.addEventListener('hidden.bs.modal', showPreview, { once: true });
+      dayModal.hide();
+    } else {
+      showPreview();
+    }
+  }
+
+  // Appointment သိမ်းပြီးရင် modal ပိတ်တဲ့အခါ ကယ်လင်ဒါ refresh ဖြစ်အောင်
+  (function () {
+    let appointmentSaved = false;
+    document.body.addEventListener('workflowAppointmentSaved', function () {
+      appointmentSaved = true;
+    });
+    const modalEl = document.getElementById('appointmentModal');
+    if (modalEl) {
+      modalEl.addEventListener('hidden.bs.modal', function () {
+        if (appointmentSaved) {
+          window.location.reload();
+        }
+      });
+    }
+  })();
+</script>
 {% endblock %}

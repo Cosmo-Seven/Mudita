@@ -300,6 +300,7 @@ def workflow_job_list(request):
     return render(request, "dashboard/workflow_job_list.html", {
         "jobs": _jobs_queryset(),
         "can_add_job": request.user.has_permission("add_employeeworkflowmodel"),
+        "can_add_appointment": request.user.has_permission("add_employeeworkflowmodel"),
         "can_delete": request.user.has_permission("delete_workflowtypemodel"),
         "calendar_month": calendar_month,
         "calendar_weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
