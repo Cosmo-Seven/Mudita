@@ -16,7 +16,7 @@ Usage:
         <select class="select" id="{{ select_id }}" name="{{ select_name }}">
             <option value="">{{ placeholder }}</option>
             {% for opt in options %}
-            <option value="{{ opt.id }}">{{ opt.name_en }}{% if opt.employer_code %} ({{ opt.employer_code }}){% endif %}</option>
+            <option value="{{ opt.id }}" {% if selected_id and opt.id|stringformat:"s" == selected_id|stringformat:"s" %}selected{% endif %}>{{ opt.name_en }}{% if opt.employer_code %} ({{ opt.employer_code }}){% endif %}</option>
             {% endfor %}
         </select>
     </div>

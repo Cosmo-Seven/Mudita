@@ -24,6 +24,9 @@ def routes(request):
         # ======================================== LanguageModel ========================================
         "language_list_url": reverse_lazy("language_list"),
         "language_create_url": reverse_lazy("language_create"),
+        # ======================================== NationalityModel ========================================
+        "nationality_list_url": reverse_lazy("nationality_list"),
+        "nationality_create_url": reverse_lazy("nationality_create"),
         # ======================================== TextKeyModel ========================================
         "text_key_list_url": reverse_lazy("text_key_list"),
         "text_key_create_url": reverse_lazy("text_key_create"),

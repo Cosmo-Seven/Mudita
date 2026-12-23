@@ -145,6 +145,7 @@ def sidebar(request):
                     "view_sitemodel",
                     "view_languagemodel",
                     "view_textkeymodel",
+                    "view_nationalitymodel",
                 ],
                 "items": [
                     {
@@ -158,6 +159,12 @@ def sidebar(request):
                         "url_name": "language_list",
                         "icon": "ti ti-language",
                         "permission": "view_languagemodel",
+                    },
+                    {
+                        "label": "nationalities",
+                        "url_name": "nationality_list",
+                        "icon": "ti ti-flag",
+                        "permission": "view_nationalitymodel",
                     },
                     {
                         "label": "translate_key_settings",

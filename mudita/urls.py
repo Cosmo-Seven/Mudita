@@ -7,6 +7,7 @@ from views.dashboard import (
     user_views,
     role_views,
     language_views,
+    nationality_views,
     text_key_views,
     employer_views,
     employee_views,
@@ -177,6 +178,29 @@ urlpatterns = (
             "dashboard/language/delete/<uuid:pk>/",
             language_views.language_delete,
             name="language_delete",
+        ),
+        # ========================
+        # NationalityModel
+        # ========================
+        path(
+            "dashboard/nationality/list/",
+            nationality_views.nationality_list,
+            name="nationality_list",
+        ),
+        path(
+            "dashboard/nationality/create/",
+            nationality_views.nationality_create,
+            name="nationality_create",
+        ),
+        path(
+            "dashboard/nationality/update/<uuid:pk>/",
+            nationality_views.nationality_update,
+            name="nationality_update",
+        ),
+        path(
+            "dashboard/nationality/delete/<uuid:pk>/",
+            nationality_views.nationality_delete,
+            name="nationality_delete",
         ),
         # ========================
         # TextKeyModel

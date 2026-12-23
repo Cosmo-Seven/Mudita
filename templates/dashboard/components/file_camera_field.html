@@ -10,6 +10,11 @@ Usage:
 {% endcomment %}
 <div class="mb-3">
     <label class="form-label">{{ label }}</label>
+    {% if existing_url %}
+    <div class="mb-2">
+        <a href="{{ existing_url }}" target="_blank" rel="noopener">{% translate 'view_current_document' request.session.language %}</a>
+    </div>
+    {% endif %}
     <div class="d-flex gap-2">
         <input type="file" class="form-control" name="{{ field_name }}_file"
                id="{{ field_name }}_file" accept="image/*,.pdf">
@@ -25,13 +30,14 @@ Usage:
 
     {% if show_description %}
     <input type="text" name="{{ field_name }}_description" class="form-control mt-2"
+           value="{{ description|default:'' }}"
            placeholder="{% translate 'please_provide_a_description_of_the_document' request.session.language %}">
     {% endif %}
 </div>
 {% if show_expiry %}
 <div class="mb-3">
     <label class="form-label text-danger">{% translate 'expiration_date' request.session.language %}</label>
-    <input type="date" name="{{ field_name }}_expiry_date" class="form-control">
+    <input type="date" name="{{ field_name }}_expiry_date" value="{{ expiry_value|default:'' }}" class="form-control">
 </div>
 {% endif %}
 

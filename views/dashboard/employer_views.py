@@ -28,22 +28,35 @@ ATTACHMENT_FIELDS = [
 def _save_employer_attachments(request, employer):
     for code in ATTACHMENT_FIELDS:
         file = request.FILES.get(f"{code}_file") or request.FILES.get(f"{code}_camera")
-        if not file:
-            continue
-
         doc_type = DocumentTypeModel.objects.filter(code=code).first()
         if not doc_type:
             continue  # seed migration မလုပ်ရသေးရင် skip (error မတက်စေရန်)
 
-        DocumentModel.objects.create(
-            content_type=ContentType.objects.get_for_model(EmployerModel),
+        content_type = ContentType.objects.get_for_model(EmployerModel)
+        document = DocumentModel.objects.filter(
+            content_type=content_type,
             object_id=employer.id,
             doc_type=doc_type,
-            file=file,
-            description=request.POST.get(f"{code}_description", ""),
-            expiry_date=request.POST.get(f"{code}_expiry_date") or None,
-            created_by=request.user,
-        )
+        ).order_by("-created_at").first()
+        if document:
+            if file:
+                document.file = file
+            if f"{code}_description" in request.POST:
+                document.description = request.POST.get(f"{code}_description", "")
+            if f"{code}_expiry_date" in request.POST:
+                document.expiry_date = request.POST.get(f"{code}_expiry_date") or None
+            document.updated_by = request.user
+            document.save()
+        elif file:
+            DocumentModel.objects.create(
+                content_type=content_type,
+                object_id=employer.id,
+                doc_type=doc_type,
+                file=file,
+                description=request.POST.get(f"{code}_description", ""),
+                expiry_date=request.POST.get(f"{code}_expiry_date") or None,
+                created_by=request.user,
+            )
 
 # ========================
 # Employer List
@@ -186,6 +199,7 @@ def employer_create(request):
             registered_capital=request.POST.get("registered_capital") or None,
             registration_date=request.POST.get("registration_date") or None,
             minimum_wage=request.POST.get("minimum_wage") or None,
+            status=request.POST.get("status", "active"),
             created_by=request.user,
         )
 
@@ -275,6 +289,10 @@ def employer_update(request, pk):
             "username"
         ),
         "employers": EmployerModel.objects.exclude(id=employer.id).order_by("name_en"),
+        "document_map": {
+            document.doc_type.code: document
+            for document in employer.documents.select_related("doc_type").order_by("-created_at")
+        },
     }
     return render(request, "dashboard/employer_update.html", context)
 

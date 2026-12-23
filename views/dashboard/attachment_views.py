@@ -10,10 +10,16 @@ from core.models import AddressModel, DocumentModel, DocumentTypeModel
 
 
 def _resolve_owner(model_name, object_id):
-    if model_name not in get_allowed_models():
+    allowed = get_allowed_models()
+
+    # Template များက "employer" ကဲ့သို့ friendly name ပို့သည်ဖြစ်၍
+    # Django ၏ model_name ("employermodel") သို့ ပြောင်းလဲပေးသည်
+    candidates = [model_name, f"{model_name}model"]
+    target = next((name for name in candidates if name in allowed), None)
+    if target is None:
         return None, None
 
-    content_type = get_object_or_404(ContentType, app_label="core", model=model_name)
+    content_type = get_object_or_404(ContentType, app_label="core", model=target)
     owner = get_object_or_404(content_type.model_class(), id=object_id)
     return content_type, owner
 
