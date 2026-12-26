@@ -45,6 +45,11 @@ urlpatterns = (
             privacy_views.account_deletion_request_list,
             name="account_deletion_request_list",
         ),
+        path(
+            "dashboard/account-deletion/requests/export/excel/",
+            privacy_views.account_deletion_export_excel,
+            name="account_deletion_export_excel",
+        ),
         path("worker/", worker_views.worker_portal, name="worker_portal"),
         path("worker/profile/", worker_views.worker_profile, name="worker_profile"),
         path(
@@ -62,12 +67,22 @@ urlpatterns = (
             worker_views.employee_request_list,
             name="employee_request_list",
         ),
+        path(
+            "dashboard/employee-requests/export/excel/",
+            worker_views.employee_request_export_excel,
+            name="employee_request_export_excel",
+        ),
         path("dashboard/bulk/delete/<str:model_name>/", bulk_views.bulk_delete, name="bulk_delete"),
         path("dashboard/bulk/export/<str:model_name>/<str:file_format>/", bulk_views.bulk_export, name="bulk_export"),
         # ========================
         # Trash / Activity Log
         # ========================
         path("dashboard/trash/", trash_views.trash_list, name="trash_list"),
+        path(
+            "dashboard/trash/export/excel/",
+            trash_views.trash_export_excel,
+            name="trash_export_excel",
+        ),
         path(
             "dashboard/trash/restore/<int:content_type_id>/<str:object_id>/",
             trash_views.trash_restore,
@@ -82,6 +97,11 @@ urlpatterns = (
             "dashboard/activity-log/",
             activity_views.activity_log_list,
             name="activity_log_list",
+        ),
+        path(
+            "dashboard/activity-log/export/excel/",
+            activity_views.activity_log_export_excel,
+            name="activity_log_export_excel",
         ),
         
         path(
@@ -179,6 +199,11 @@ urlpatterns = (
             language_views.language_delete,
             name="language_delete",
         ),
+        path(
+            "dashboard/language/export/excel/",
+            language_views.language_export_excel,
+            name="language_export_excel",
+        ),
         # ========================
         # NationalityModel
         # ========================
@@ -202,6 +227,11 @@ urlpatterns = (
             nationality_views.nationality_delete,
             name="nationality_delete",
         ),
+        path(
+            "dashboard/nationality/export/excel/",
+            nationality_views.nationality_export_excel,
+            name="nationality_export_excel",
+        ),
         # ========================
         # TextKeyModel
         # ========================
@@ -224,6 +254,11 @@ urlpatterns = (
             "dashboard/text-key/delete/<uuid:pk>/",
             text_key_views.text_key_delete,
             name="text_key_delete",
+        ),
+        path(
+            "dashboard/text-key/export/excel/",
+            text_key_views.text_key_export_excel,
+            name="text_key_export_excel",
         ),
         path(
             "dashboard/translations/save/",
@@ -254,9 +289,19 @@ urlpatterns = (
             name="independent_group_list",
         ),
         path(
+            "dashboard/independent-groups/export/excel/",
+            group_views.independent_group_export_excel,
+            name="independent_group_export_excel",
+        ),
+        path(
             "dashboard/employer/<uuid:employer_id>/groups/",
             group_views.employer_group_list,
             name="employer_group_list",
+        ),
+        path(
+            "dashboard/employer/<uuid:employer_id>/groups/export/excel/",
+            group_views.employer_group_export_excel,
+            name="employer_group_export_excel",
         ),
         path(
             "dashboard/employer/<uuid:employer_id>/groups/create/",
@@ -354,14 +399,29 @@ urlpatterns = (
             name="resignation_list",
         ),
         path(
+            "dashboard/employee/resignations/export/excel/",
+            employee_views.resignation_export_excel,
+            name="resignation_export_excel",
+        ),
+        path(
             "dashboard/employee/terminations/",
             employee_views.termination_list,
             name="termination_list",
         ),
         path(
+            "dashboard/employee/terminations/export/excel/",
+            employee_views.termination_export_excel,
+            name="termination_export_excel",
+        ),
+        path(
             "dashboard/pakan/list/",
             employee_views.pakan_list,
             name="pakan_list",
+        ),
+        path(
+            "dashboard/pakan/export/excel/",
+            employee_views.pakan_export_excel,
+            name="pakan_export_excel",
         ),
         path(
             "dashboard/pakan/history/<uuid:pk>/",
@@ -374,6 +434,11 @@ urlpatterns = (
             name="red_passport_list",
         ),
         path(
+            "dashboard/red-passport/export/excel/",
+            employee_views.red_passport_export_excel,
+            name="red_passport_export_excel",
+        ),
+        path(
             "dashboard/red-passport/history/<uuid:pk>/",
             employee_views.red_passport_history,
             name="red_passport_history",
@@ -382,6 +447,11 @@ urlpatterns = (
             "dashboard/mou/list/",
             employee_views.mou_list,
             name="mou_list",
+        ),
+        path(
+            "dashboard/mou/export/excel/",
+            employee_views.mou_export_excel,
+            name="mou_export_excel",
         ),
         path(
             "dashboard/mou/bulk-enroll/",
@@ -484,6 +554,7 @@ urlpatterns = (
         path("dashboard/workflow/jobs/create/", workflow_job_views.workflow_job_create, name="workflow_job_create"),
         path("dashboard/workflow/jobs/<uuid:pk>/update/", workflow_job_views.workflow_job_update, name="workflow_job_update"),
         path("dashboard/workflow/jobs/<uuid:pk>/delete/", workflow_job_views.workflow_job_delete, name="workflow_job_delete"),
+        path("dashboard/workflow/jobs/export/excel/", workflow_job_views.workflow_job_export_excel, name="workflow_job_export_excel"),
         path(
             "dashboard/workflow/appointments/create/",
             workflow_views.workflow_appointment_modal,

@@ -5,7 +5,9 @@
         <i class="ti ti-user-plus me-2"></i>
         {% translate 'add_employee' request.session.language %} - {{ workflow_type.name }}
     </h5>
-    <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
+    <button type="button" class="close text-white" data-bs-dismiss="modal" aria-label="Close">
+        <span aria-hidden="true">×</span>
+    </button>
 </div>
 
 <div class="modal-body">

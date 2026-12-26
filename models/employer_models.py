@@ -45,7 +45,9 @@ class EmployerModel(BaseModel):
     business_type_en = models.CharField(max_length=255, null=True, blank=True)
 
     phone = models.CharField(max_length=50, null=True, blank=True)
+    insurance_type = models.CharField(max_length=100, null=True, blank=True)
     social_security_hospital = models.CharField(max_length=255, null=True, blank=True)
+    hospital_location = models.CharField(max_length=255, null=True, blank=True)
 
     portal_email = models.EmailField(null=True, blank=True)
     re_code = models.CharField(max_length=100, null=True, blank=True)

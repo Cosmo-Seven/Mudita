@@ -17,6 +17,11 @@
                 <i class="ti ti-plus me-1" aria-hidden="true"></i>Create a new group
             </button>
             {% endif %}
+            <ul class="table-top-head">
+                <li>
+                    <a data-bs-toggle="tooltip" href="{% url 'independent_group_export_excel' %}?{{ request.GET.urlencode }}" data-bs-placement="top" title="Excel" hx-boost="false" hx-disable><img src="{% static 'dashboard/images/excel.svg' %}" alt="img"></a>
+                </li>
+            </ul>
         </div>
         {% regroup available_employees by employer as available_employer_groups %}
 

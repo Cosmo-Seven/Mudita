@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from django.contrib import messages
@@ -7,6 +8,7 @@ from django.utils import timezone
 
 from core.models import AccountDeletionRequestModel
 from decorators.role_decorator import role_permission_required
+from helpers.exports import export_to_excel, filter_queryset_for_export
 from utils.decorators import custom_login_required
 
 
@@ -57,3 +59,39 @@ def account_deletion_request_list(request):
             "status_choices": AccountDeletionRequestModel.STATUS_CHOICES,
         },
     )
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_usermodel")
+def account_deletion_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+
+    deletion_requests = filter_queryset_for_export(
+        AccountDeletionRequestModel.objects.filter(is_deleted=False),
+        search=search,
+        date=date,
+        date_range=date_range,
+        search_fields=["email", "staff_note"],
+        date_field="created_at",
+    ).order_by("-created_at")
+
+    def fmt_datetime(value):
+        return value.strftime("%d %b %Y %H:%M") if value else ""
+
+    columns = ["No", "Email", "Status", "Submitted", "Reviewed At", "Staff Note"]
+    rows = [
+        [
+            idx,
+            item.email,
+            item.get_status_display(),
+            fmt_datetime(item.created_at),
+            fmt_datetime(item.reviewed_at),
+            item.staff_note or "",
+        ]
+        for idx, item in enumerate(deletion_requests, start=1)
+    ]
+
+    filename = f"account_deletion_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)

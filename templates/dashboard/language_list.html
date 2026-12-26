@@ -14,6 +14,9 @@
             </div>
             <ul class="table-top-head">
                 <li>
+                    <a data-bs-toggle="tooltip" href="{% url 'language_export_excel' %}?{{ request.GET.urlencode }}" data-bs-placement="top" title="Excel" hx-boost="false" hx-disable><img src="{% static 'dashboard/images/excel.svg' %}" alt="img"></a>
+                </li>
+                <li>
                     <a data-bs-toggle="tooltip" href="{{language_list_url}}" data-bs-placement="top" title="{% translate 'refresh' request.session.language %}"><i
                             class="ti ti-refresh"></i></a>
                 </li>

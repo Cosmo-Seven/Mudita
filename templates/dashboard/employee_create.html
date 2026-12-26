@@ -30,8 +30,7 @@
                 <a href="#section-contact">3. {% translate 'contact_information' request.session.language %}</a>
                 <a href="#section-address">4. {% translate 'address' request.session.language %}</a>
                 <a href="#section-other">5. {% translate 'other_information' request.session.language %}</a>
-                <a href="#section-health">6. {% translate 'health_insurance_information' request.session.language %}</a>
-                <a href="#section-account">7. {% translate 'worker_portal_account' request.session.language %}</a>
+                <a href="#section-account">6. {% translate 'worker_portal_account' request.session.language %}</a>
             </div>
 
             <!-- 0. Employer -->
@@ -47,10 +46,32 @@
                     <select id="employee-employer" class="form-select searchable-select" name="employer">
                         <option value="">-- {% translate 'no_employer_yet' request.session.language %} --</option>
                         {% for e in employers %}
-                        <option value="{{ e.id }}">{{ e.name_en }} ({{ e.employer_code|default:"-" }})</option>
+                        <option value="{{ e.id }}"
+                            data-insurance-type="{{ e.insurance_type|default:'' }}"
+                            data-hospital-name="{{ e.social_security_hospital|default:'' }}"
+                            data-hospital-location="{{ e.hospital_location|default:'' }}">
+                            {{ e.name_en }} ({{ e.employer_code|default:"-" }})
+                        </option>
                         {% endfor %}
                     </select>
                     <div class="form-text">{% translate 'employer_optional_hint' request.session.language %}</div>
+                    <div class="entity-form-section-title mt-4">
+                        <i class="ti ti-shield-check"></i>{% translate 'health_insurance_information' request.session.language %}
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-lg-4">
+                            <label class="form-label">{% translate 'types_of_insurance' request.session.language %}</label>
+                            <input id="employer-insurance-type" type="text" class="form-control" readonly>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label">{% translate 'hospital_name' request.session.language %}</label>
+                            <input id="employer-hospital-name" type="text" class="form-control" readonly>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label">{% translate 'hospital_location' request.session.language %}</label>
+                            <input id="employer-hospital-location" type="text" class="form-control" readonly>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -128,11 +149,11 @@
                             <input type="text" name="new_passport_number" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
-                            <label class="form-label text-danger">{% translate 'passport_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'passport_expiry_date' request.session.language %}</label>
                             <input type="date" name="passport_expiry_date" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
-                            <label class="form-label text-danger">{% translate 'new_passport_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'new_passport_expiry_date' request.session.language %}</label>
                             <input type="date" name="new_passport_expiry_date" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
@@ -140,7 +161,7 @@
                             <input type="date" name="visa_issue_date" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
-                            <label class="form-label text-danger">{% translate 'visa_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'visa_expiry_date' request.session.language %}</label>
                             <input type="date" name="visa_expiry_date" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
@@ -152,7 +173,7 @@
                             <input type="text" name="pakan_number" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
-                            <label class="form-label text-danger">{% translate 'pakan_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'pakan_expiry_date' request.session.language %}</label>
                             <input type="date" name="pakan_expiry_date" class="form-control">
                         </div>
                     </div>
@@ -174,7 +195,7 @@
                             <input type="date" name="work_permit_issue_date" class="form-control">
                         </div>
                         <div class="col-lg-4 col-md-6">
-                            <label class="form-label text-danger">{% translate 'work_permit_expiration_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'work_permit_expiration_date' request.session.language %}</label>
                             <input type="date" name="work_permit_expiry_date" class="form-control">
                         </div>
                         <div class="col-lg-4 col-md-6">
@@ -186,7 +207,7 @@
                             </select>
                         </div>
                         <div class="col-lg-4 col-md-6">
-                            <label class="form-label text-danger">{% translate '90_day_report_start_date' request.session.language %}</label>
+                            <label class="form-label">{% translate '90_day_report_start_date' request.session.language %}</label>
                             <input type="date" name="report_90day_start_date" class="form-control">
                         </div>
                         <div class="col-lg-4 col-md-6">
@@ -365,7 +386,7 @@
                             <input type="text" name="job_description" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
-                            <label class="form-label text-danger">{% translate '90_day_reporting_day' request.session.language %}</label>
+                            <label class="form-label">{% translate '90_day_reporting_day' request.session.language %}</label>
                             <input type="date" name="report_90day_date" class="form-control">
                         </div>
                         <div class="col-lg-3 col-md-6">
@@ -402,31 +423,10 @@
                 </div>
             </div>
 
-            <!-- 6. Health Insurance -->
-            <div class="card mb-3 entity-form-card" id="section-health">
-                <div class="card-header">
-                    <span class="entity-form-badge">6</span>
-                    <h5 class="mb-0">{% translate 'health_insurance_information' request.session.language %}</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-lg-6">
-                            <label class="form-label">{% translate 'types_of_insurance' request.session.language %}</label>
-                            <input type="text" name="insurance_type" class="form-control"
-                                placeholder="{% translate 'select_a_type' request.session.language %}">
-                        </div>
-                        <div class="col-lg-6">
-                            <label class="form-label">{% translate 'hospital_where_the_disease_was_diagnosed' request.session.language %}</label>
-                            <input type="text" name="diagnosed_hospital" class="form-control">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 7. Worker Portal Account -->
+            <!-- 6. Worker Portal Account -->
             <div class="card mb-3 entity-form-card" id="section-account">
                 <div class="card-header">
-                    <span class="entity-form-badge">7</span>
+                    <span class="entity-form-badge">6</span>
                     <h5 class="mb-0">{% translate 'worker_portal_account' request.session.language %}</h5>
                 </div>
                 <div class="card-body">
@@ -461,6 +461,21 @@
 <script>
     (function () {
         const PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Crect width='150' height='150' fill='%23f6f2e7'/%3E%3Ccircle cx='75' cy='58' r='26' fill='%23cdc4ae'/%3E%3Cpath d='M28 150c0-26 21-46 47-46s47 20 47 46z' fill='%23cdc4ae'/%3E%3C/svg%3E";
+        const employerSelect = document.getElementById('employee-employer');
+        const employerHealthFields = {
+            insuranceType: document.getElementById('employer-insurance-type'),
+            hospitalName: document.getElementById('employer-hospital-name'),
+            hospitalLocation: document.getElementById('employer-hospital-location'),
+        };
+        const updateEmployerHealthInfo = function () {
+            const option = employerSelect.options[employerSelect.selectedIndex];
+            employerHealthFields.insuranceType.value = option.dataset.insuranceType || '';
+            employerHealthFields.hospitalName.value = option.dataset.hospitalName || '';
+            employerHealthFields.hospitalLocation.value = option.dataset.hospitalLocation || '';
+        };
+        employerSelect.addEventListener('change', updateEmployerHealthInfo);
+        updateEmployerHealthInfo();
+
         const photoInput = document.getElementById('photoInput');
         const preview = document.getElementById('imagePreview');
         if (!photoInput || !preview) return;

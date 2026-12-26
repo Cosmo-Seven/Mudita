@@ -1,5 +1,6 @@
 {% extends 'dashboard/layouts/base.html' %}
 {% load translate %}
+{% load static %}
 {% block title %}{% translate 'resignation_submissions' request.session.language %}{% endblock %}
 {% block body %}
 <div class="page-wrapper">
@@ -9,6 +10,11 @@
                 <h4 class="fw-bold">{% translate 'resignation_submissions' request.session.language %} (Total: {{ total_count }})</h4>
                 <h6>{% translate 'review_resignations_hint' request.session.language %}</h6>
             </div>
+            <ul class="table-top-head">
+                <li>
+                    <a data-bs-toggle="tooltip" href="{% url 'resignation_export_excel' %}?{{ request.GET.urlencode }}" data-bs-placement="top" title="Excel" hx-boost="false" hx-disable><img src="{% static 'dashboard/images/excel.svg' %}" alt="img"></a>
+                </li>
+            </ul>
         </div>
 
         <div class="card mb-3">

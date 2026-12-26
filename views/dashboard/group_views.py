@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from django.contrib import messages
@@ -13,6 +14,7 @@ from core.models import (
     TeamModel,
 )
 from decorators.role_decorator import role_permission_required
+from helpers.exports import export_to_excel, filter_queryset_for_export
 from utils.decorators import custom_login_required
 
 
@@ -177,6 +179,152 @@ def employer_group_list(request, employer_id):
         .order_by("addresses__sub_district"),
     }
     return render(request, "dashboard/employer_group_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employermodel")
+def independent_group_export_excel(request):
+    active_teams = TeamModel.objects.filter(is_deleted=False).prefetch_related(
+        Prefetch(
+            "employees",
+            queryset=EmployeeModel.objects.filter(is_deleted=False)
+            .select_related(
+                "employer", "employee_details", "employee_details__nationality"
+            )
+            .order_by("employer__name_en", "full_name_en"),
+        )
+    )
+    groups = (
+        GroupModel.objects.filter(is_deleted=False, employer__isnull=True)
+        .prefetch_related(Prefetch("teams", queryset=active_teams))
+        .order_by("name")
+    )
+
+    columns = [
+        "No", "Group", "Team", "Employer", "Employee",
+        "Nationality", "Passport No.", "Status",
+    ]
+    rows = []
+    for group in groups:
+        for team in group.teams.all():
+            for employee in team.employees.all():
+                profile = employee.profile
+                rows.append([
+                    len(rows) + 1,
+                    group.name,
+                    team.name,
+                    employee.employer.name_en if employee.employer else "",
+                    employee.full_name_en,
+                    profile.nationality.name if profile and profile.nationality else "",
+                    employee.passport_number or "",
+                    employee.get_status_display(),
+                ])
+
+    filename = f"independent_group_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employermodel")
+def employer_group_export_excel(request, employer_id):
+    employer = get_object_or_404(
+        EmployerModel, pk=employer_id, is_deleted=False
+    )
+    employees = EmployeeModel.objects.filter(
+        employer=employer, is_deleted=False
+    ).select_related("employer", "employee_details", "employee_details__nationality")
+
+    filters = {
+        "search": request.GET.get("search", "").strip(),
+        "nationality": request.GET.get("nationality", "").strip(),
+        "pink_card": request.GET.get("pink_card", "").strip(),
+        "passport_country": request.GET.get("passport_country", "").strip(),
+        "province": request.GET.get("province", "").strip(),
+        "district": request.GET.get("district", "").strip(),
+        "sub_district": request.GET.get("sub_district", "").strip(),
+    }
+    if not filters["province"]:
+        filters["district"] = ""
+        filters["sub_district"] = ""
+    elif not filters["district"]:
+        filters["sub_district"] = ""
+
+    if filters["search"]:
+        employees = employees.filter(
+            Q(full_name_en__icontains=filters["search"])
+            | Q(employee_details__name_th__icontains=filters["search"])
+            | Q(passport_number__icontains=filters["search"])
+        )
+    if filters["nationality"]:
+        try:
+            filters["nationality"] = str(UUID(filters["nationality"]))
+        except ValueError:
+            filters["nationality"] = ""
+        else:
+            employees = employees.filter(
+                employee_details__nationality_id=filters["nationality"]
+            )
+    if filters["pink_card"] == "yes":
+        employees = (
+            employees.exclude(pink_card_number__isnull=True)
+            .exclude(pink_card_number="")
+            .exclude(pink_card_number__iexact="false")
+        )
+    elif filters["pink_card"] == "no":
+        employees = employees.filter(
+            Q(pink_card_number__isnull=True)
+            | Q(pink_card_number="")
+            | Q(pink_card_number__iexact="false")
+        )
+    if filters["passport_country"] == "myanmar":
+        employees = employees.filter(
+            Q(employee_details__nationality__name__icontains="Myanmar")
+            | Q(employee_details__nationality__name__icontains="Burma")
+            | Q(employee_details__nationality__country_code__iexact="MM")
+            | Q(employee_details__nationality__country_code__iexact="MMR")
+        )
+    elif filters["passport_country"] == "cambodia":
+        employees = employees.filter(
+            Q(employee_details__nationality__name__icontains="Cambodia")
+            | Q(employee_details__nationality__country_code__iexact="KH")
+            | Q(employee_details__nationality__country_code__iexact="KHM")
+        )
+    address_filters = {
+        f"addresses__{field}": filters[field]
+        for field in ("province", "district", "sub_district")
+        if filters[field]
+    }
+    if address_filters:
+        address_filters["addresses__address_type"] = "home"
+        employees = employees.filter(**address_filters)
+    employees = employees.distinct().order_by("full_name_en")
+
+    def fmt_date(value):
+        return value.strftime("%d %b %Y") if value else ""
+
+    columns = [
+        "No", "Employee", "Nationality", "Passport No.", "Passport Expiry",
+        "Visa Type", "Visa Expiry", "90-Day Report", "Status",
+    ]
+    rows = [
+        [
+            idx,
+            employee.full_name_en,
+            employee.profile.nationality.name
+            if employee.profile and employee.profile.nationality
+            else "",
+            employee.passport_number or "",
+            fmt_date(employee.passport_expiry_date),
+            employee.profile.visa_type if employee.profile else "",
+            fmt_date(employee.visa_expiry_date),
+            fmt_date(employee.report_90day_date),
+            employee.get_status_display(),
+        ]
+        for idx, employee in enumerate(employees, start=1)
+    ]
+
+    filename = f"employer_group_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 @custom_login_required("dashboard_login")

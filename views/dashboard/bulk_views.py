@@ -87,7 +87,8 @@ def bulk_export(request, model_name, file_format):
     queryset = model_class.objects.filter(id__in=ids) if ids else model_class.objects.all()
 
     rows = [config["row"](idx, obj) for idx, obj in enumerate(queryset, start=1)]
-    filename = f"{model_name}_{datetime.now().strftime('%b-%d-%Y')}.{file_format}"
+    extension = "xlsx" if file_format == "excel" else file_format
+    filename = f"{model_name}_{datetime.now().strftime('%b-%d-%Y')}.{extension}"
 
     if file_format == "pdf":
         return export_to_pdf(filename, config["headers"], rows)

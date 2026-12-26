@@ -1,5 +1,5 @@
 """Workflow type management and employee workflow job creation."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from django.db.models import Count, Q
@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 
 from utils.decorators import custom_login_required
 from decorators.role_decorator import role_permission_required
+from helpers.exports import export_to_excel, filter_queryset_for_export
 from core.models import (
     EmployeeWorkflowModel,
     EmployerModel,
@@ -309,6 +310,46 @@ def workflow_job_list(request):
         "calendar_next_month": next_month.strftime("%Y-%m"),
         "upcoming_appointments": upcoming_appointments,
     })
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_workflowtypemodel")
+def workflow_job_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+
+    jobs = filter_queryset_for_export(
+        _jobs_queryset(),
+        search=search,
+        date=date,
+        date_range=date_range,
+        search_fields=["name", "code", "subtitle"],
+        date_field="created_at",
+    )
+
+    group_labels = {
+        "employer_notification": "Processing",
+        "pre_production": "Preparation",
+        "employer_transfer": "Employer Transfer",
+    }
+
+    columns = ["No", "Job Name", "Code", "Group", "Subtitle", "Steps", "Employees"]
+    rows = [
+        [
+            idx,
+            job.name,
+            job.code,
+            group_labels.get(job.group, job.group),
+            job.subtitle or "",
+            job.stage_count,
+            job.employee_count,
+        ]
+        for idx, job in enumerate(jobs, start=1)
+    ]
+
+    filename = f"workflow_job_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 @custom_login_required("dashboard_login")

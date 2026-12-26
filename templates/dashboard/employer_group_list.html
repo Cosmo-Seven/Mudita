@@ -1,5 +1,6 @@
 {% extends 'dashboard/layouts/base.html' %}
 {% load permissions %}
+{% load static %}
 {% block title %}Employer groups{% endblock %}
 {% block body %}
 <div class="page-wrapper employer-groups-page">
@@ -17,6 +18,11 @@
                 <i class="ti ti-plus" aria-hidden="true"></i> Create a new group.
             </button>
             {% endif %}
+            <ul class="table-top-head">
+                <li>
+                    <a data-bs-toggle="tooltip" href="{% url 'employer_group_export_excel' employer.id %}?{{ request.GET.urlencode }}" data-bs-placement="top" title="Excel" hx-boost="false" hx-disable><img src="{% static 'dashboard/images/excel.svg' %}" alt="img"></a>
+                </li>
+            </ul>
         </div>
 
         <form method="get" action="{% url 'employer_group_list' employer.id %}" class="employer-groups-filters">

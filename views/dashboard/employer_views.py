@@ -189,7 +189,9 @@ def employer_create(request):
             business_type_th=request.POST.get("business_type_th"),
             business_type_en=request.POST.get("business_type_en"),
             phone=format_mm_phone(request.POST.get("phone")),
+            insurance_type=request.POST.get("insurance_type"),
             social_security_hospital=request.POST.get("social_security_hospital"),
+            hospital_location=request.POST.get("hospital_location"),
             portal_email=request.POST.get("portal_email"),
             re_code=request.POST.get("re_code"),
             authorized_signatory_1_th=request.POST.get("authorized_signatory_1_th"),
@@ -251,7 +253,9 @@ def employer_update(request, pk):
         employer.business_type_th = request.POST.get("business_type_th")
         employer.business_type_en = request.POST.get("business_type_en")
         employer.phone = format_mm_phone(request.POST.get("phone"))
+        employer.insurance_type = request.POST.get("insurance_type")
         employer.social_security_hospital = request.POST.get("social_security_hospital")
+        employer.hospital_location = request.POST.get("hospital_location")
         employer.portal_email = request.POST.get("portal_email")
         employer.re_code = request.POST.get("re_code")
         employer.authorized_signatory_1_th = request.POST.get(

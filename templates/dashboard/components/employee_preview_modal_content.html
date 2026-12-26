@@ -350,11 +350,15 @@
                 <div class="pv-grid pv-grid-4">
                     <div class="pv-field">
                         <label>{% translate 'types_of_insurance' request.session.language %}</label>
-                        <div class="pv-value">{{ employee.profile.insurance_type|default:"-" }}</div>
+                        <div class="pv-value">{{ employee.employer.insurance_type|default:"-" }}</div>
                     </div>
                     <div class="pv-field">
-                        <label>{% translate 'disease_screening_hospital' request.session.language %}</label>
-                        <div class="pv-value">{{ employee.profile.diagnosed_hospital|default:"-" }}</div>
+                        <label>{% translate 'hospital_name' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.employer.social_security_hospital|default:"-" }}</div>
+                    </div>
+                    <div class="pv-field">
+                        <label>{% translate 'hospital_location' request.session.language %}</label>
+                        <div class="pv-value">{{ employee.employer.hospital_location|default:"-" }}</div>
                     </div>
                     <div class="pv-field">
                         <label>{% translate 'medical_certificate' request.session.language %}</label>

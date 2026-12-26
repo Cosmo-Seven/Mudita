@@ -46,8 +46,8 @@ self.addEventListener("push", (event) => {
   const title = data.title || "Mudita";
   const options = {
     body: data.body || "",
-    icon: data.icon || "/static/dashboard/images/logo.jpg",
-    badge: data.badge || "/static/dashboard/images/logo.jpg",
+    icon: data.icon || "/static/dashboard/images/logo.png",
+    badge: data.badge || "/static/dashboard/images/logo.png",
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
     data: { url: data.url || "/worker/" },

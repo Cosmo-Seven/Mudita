@@ -10,6 +10,11 @@
                 <h4 class="fw-bold">{% translate 'pakan_list' request.session.language %} (Total: {{ total_count }})</h4>
                 <h6>{% translate 'pakan_list_hint' request.session.language %}</h6>
             </div>
+            <ul class="table-top-head">
+                <li>
+                    <a data-bs-toggle="tooltip" href="{% url 'pakan_export_excel' %}?{{ request.GET.urlencode }}" data-bs-placement="top" title="Excel" hx-boost="false" hx-disable><img src="{% static 'dashboard/images/excel.svg' %}" alt="img"></a>
+                </li>
+            </ul>
         </div>
 
         <form method="get" action="{% url 'pakan_list' %}" class="card mb-3">

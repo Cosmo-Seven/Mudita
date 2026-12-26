@@ -14,7 +14,19 @@
 
         <form action="{% url 'employee_update' employee.id %}" method="POST" enctype="multipart/form-data" hx-boost="false">
             {% csrf_token %}
-            <div class="card mb-3 entity-form-card">
+
+            <!-- Section navigation -->
+            <div class="entity-form-nav" hx-boost="false">
+                <a href="#section-employer">{% translate 'choose_an_employer' request.session.language %}</a>
+                <a href="#section-employee">1. {% translate 'employee_information' request.session.language %}</a>
+                <a href="#section-personal">2. {% translate 'personal_information' request.session.language %}</a>
+                <a href="#section-contact">3. {% translate 'contact_information' request.session.language %}</a>
+                <a href="#section-address">4. {% translate 'address' request.session.language %}</a>
+                <a href="#section-other">5. {% translate 'other_information' request.session.language %}</a>
+                <a href="#section-account">6. {% translate 'worker_portal_account' request.session.language %}</a>
+            </div>
+
+            <div class="card mb-3 entity-form-card" id="section-employer">
                 <div class="card-header"><h5>{% translate 'choose_an_employer' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row">
@@ -27,7 +39,12 @@
                                     <select class="select searchable-select" name="employer" id="id_employer">
                                         <option value="">-- {% translate 'no_employer_yet' request.session.language %} --</option>
                                         {% for e in employers %}
-                                        <option value="{{ e.id }}" {% if employee.employer_id == e.id %}selected{% endif %}>{{ e.name_en }} ({{ e.employer_code|default:"-" }})</option>
+                                        <option value="{{ e.id }}" {% if employee.employer_id == e.id %}selected{% endif %}
+                                            data-insurance-type="{{ e.insurance_type|default:'' }}"
+                                            data-hospital-name="{{ e.social_security_hospital|default:'' }}"
+                                            data-hospital-location="{{ e.hospital_location|default:'' }}">
+                                            {{ e.name_en }} ({{ e.employer_code|default:"-" }})
+                                        </option>
                                         {% endfor %}
                                     </select>
                                 </div>
@@ -52,12 +69,31 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="col-12">
+                            <div class="entity-form-section-title">
+                                <i class="ti ti-shield-check"></i>{% translate 'health_insurance_information' request.session.language %}
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-lg-4">
+                                    <label class="form-label">{% translate 'types_of_insurance' request.session.language %}</label>
+                                    <input id="employer-insurance-type" type="text" class="form-control" readonly>
+                                </div>
+                                <div class="col-lg-4">
+                                    <label class="form-label">{% translate 'hospital_name' request.session.language %}</label>
+                                    <input id="employer-hospital-name" type="text" class="form-control" readonly>
+                                </div>
+                                <div class="col-lg-4">
+                                    <label class="form-label">{% translate 'hospital_location' request.session.language %}</label>
+                                    <input id="employer-hospital-location" type="text" class="form-control" readonly>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- 1. Employee Information (Excel အစီအစဉ်အတိုင်း) -->
-            <div class="card mb-3 entity-form-card">
+            <div class="card mb-3 entity-form-card" id="section-employee">
                 <div class="card-header"><h5>1. {% translate 'employee_information' request.session.language %} (Excel)</h5></div>
                 <div class="card-body">
                     <div class="row">
@@ -115,11 +151,11 @@
                             <input type="text" name="new_passport_number" value="{{ employee.new_passport_number|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
-                            <label class="form-label text-danger">{% translate 'passport_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'passport_expiry_date' request.session.language %}</label>
                             <input type="date" name="passport_expiry_date" value="{{ employee.passport_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
-                            <label class="form-label text-danger">{% translate 'new_passport_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'new_passport_expiry_date' request.session.language %}</label>
                             <input type="date" name="new_passport_expiry_date" value="{{ employee.new_passport_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
@@ -127,7 +163,7 @@
                             <input type="date" name="visa_issue_date" value="{{ employee.visa_issue_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
-                            <label class="form-label text-danger">{% translate 'visa_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'visa_expiry_date' request.session.language %}</label>
                             <input type="date" name="visa_expiry_date" value="{{ employee.visa_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
@@ -139,7 +175,7 @@
                             <input type="text" name="pakan_number" value="{{ employee.pakan_number|default:'' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-3"><div class="mb-3">
-                            <label class="form-label text-danger">{% translate 'pakan_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'pakan_expiry_date' request.session.language %}</label>
                             <input type="date" name="pakan_expiry_date" value="{{ employee.profile.pakan_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
 
@@ -156,7 +192,7 @@
                             <input type="date" name="work_permit_issue_date" value="{{ employee.work_permit_issue_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-4"><div class="mb-3">
-                            <label class="form-label text-danger">{% translate 'work_permit_expiration_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'work_permit_expiration_date' request.session.language %}</label>
                             <input type="date" name="work_permit_expiry_date" value="{{ employee.work_permit_expiry_date|date:'Y-m-d' }}" class="form-control"></div>
                         </div>
                         <div class="col-lg-4"><div class="mb-3">
@@ -180,7 +216,7 @@
             </div>
 
             <!-- 2. Personal Information -->
-            <div class="card mb-3 entity-form-card">
+            <div class="card mb-3 entity-form-card" id="section-personal">
                 <div class="card-header"><h5>2. {% translate 'personal_information' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row">
@@ -234,7 +270,7 @@
             </div>
 
             <!-- 3. Contact & Nationality -->
-            <div class="card mb-3 entity-form-card">
+            <div class="card mb-3 entity-form-card" id="section-contact">
                 <div class="card-header"><h5>3. {% translate 'contact_information_and_nationality' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row">
@@ -258,7 +294,7 @@
             </div>
 
             <!-- 4. Address -->
-            <div class="card mb-3 entity-form-card">
+            <div class="card mb-3 entity-form-card" id="section-address">
                 <div class="card-header">
                     <h5 class="mb-0">4. {% translate 'address' request.session.language %}</h5>
                 </div>
@@ -289,7 +325,7 @@
             </div>
 
             <!-- 5. Other Documents & Records -->
-            <div class="card mb-3 entity-form-card">
+            <div class="card mb-3 entity-form-card" id="section-other">
                 <div class="card-header"><h5>5. {% translate 'other_information' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row">
@@ -353,26 +389,9 @@
                 </div>
             </div>
 
-            <!-- 6. Health Insurance -->
-            <div class="card mb-3 entity-form-card">
-                <div class="card-header"><h5>6. {% translate 'health_insurance_information' request.session.language %}</h5></div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-lg-6"><div class="mb-3">
-                            <label class="form-label">{% translate 'types_of_insurance' request.session.language %}</label>
-                            <input type="text" name="insurance_type" value="{{ employee.profile.insurance_type|default:'' }}" class="form-control"></div>
-                        </div>
-                        <div class="col-lg-6"><div class="mb-3">
-                            <label class="form-label">{% translate 'hospital_where_the_disease_was_diagnosed' request.session.language %}</label>
-                            <input type="text" name="diagnosed_hospital" value="{{ employee.profile.diagnosed_hospital|default:'' }}" class="form-control"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 7. Worker Portal Account -->
-            <div class="card mb-3 entity-form-card">
-                <div class="card-header"><h5>7. {% translate 'worker_portal_account' request.session.language %}</h5></div>
+            <!-- 6. Worker Portal Account -->
+            <div class="card mb-3 entity-form-card" id="section-account">
+                <div class="card-header"><h5>6. {% translate 'worker_portal_account' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row">
                         <div class="col-lg-6"><div class="mb-3">
@@ -390,7 +409,7 @@
             <!-- 8. File Attachments (already-uploaded documents ကို ပြပြီး employee_detail ကနေ manage) -->
             <div class="card mb-3 entity-form-card">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">8. {% translate 'file_attachments' request.session.language %}</h5>
+                    <h5 class="mb-0">7. {% translate 'file_attachments' request.session.language %}</h5>
                     <a href="{% url 'employee_detail' employee.id %}" class="btn btn-sm btn-outline-primary">
                         {% translate 'manage_documents' request.session.language %}
                     </a>
@@ -417,11 +436,11 @@
 
             <!-- 9. 90-Day Report History -->
             <div class="card mb-3 entity-form-card">
-                <div class="card-header"><h5>9. {% translate '90_day_report' request.session.language %} {% translate 'history' request.session.language %}</h5></div>
+                <div class="card-header"><h5>8. {% translate '90_day_report' request.session.language %} {% translate 'history' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row g-3 align-items-end">
                         <div class="col-lg-4">
-                            <label class="form-label text-danger">{% translate '90_day_report_start_date' request.session.language %}</label>
+                            <label class="form-label">{% translate '90_day_report_start_date' request.session.language %}</label>
                             <input type="date" name="report_90day_start_date" value="{{ employee.report_90day_start_date|date:'Y-m-d' }}" class="form-control">
                         </div>
                         <div class="col-lg-4">
@@ -467,7 +486,7 @@
 
             <!-- 10. Pakan (Insurance) History -->
             <div class="card mb-3 entity-form-card">
-                <div class="card-header"><h5>10. {% translate 'pakan_history' request.session.language %}</h5></div>
+                <div class="card-header"><h5>9. {% translate 'pakan_history' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row g-3 align-items-end">
                         <div class="col-lg-4">
@@ -475,11 +494,11 @@
                             <input type="text" value="{{ employee.pakan_number|default:'-' }}" class="form-control" readonly>
                         </div>
                         <div class="col-lg-4">
-                            <label class="form-label text-danger">{% translate 'pakan_renewal_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'pakan_renewal_date' request.session.language %}</label>
                             <input type="date" name="pakan_renew_date" class="form-control">
                         </div>
                         <div class="col-lg-4">
-                            <label class="form-label text-danger">{% translate 'pakan_renewal_expiry_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'pakan_renewal_expiry_date' request.session.language %}</label>
                             <input type="date" name="pakan_renew_expiry" class="form-control">
                         </div>
                     </div>
@@ -519,7 +538,7 @@
 
             <!-- 11. Red Passport Exchange History -->
             <div class="card mb-3 entity-form-card">
-                <div class="card-header"><h5>11. {% translate 'red_passport_history' request.session.language %}</h5></div>
+                <div class="card-header"><h5>10. {% translate 'red_passport_history' request.session.language %}</h5></div>
                 <div class="card-body">
                     <div class="row g-3 align-items-end">
                         <div class="col-lg-3">
@@ -535,7 +554,7 @@
                             <input type="text" value="{{ employee.new_passport_expiry_date|date:'d M Y'|default:'-' }}" class="form-control" readonly>
                         </div>
                         <div class="col-lg-3">
-                            <label class="form-label text-danger">{% translate 'exchange_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'exchange_date' request.session.language %}</label>
                             <input type="date" name="red_passport_exchange_date" class="form-control">
                         </div>
                     </div>
@@ -595,6 +614,19 @@
 
 <script>
     $(document).ready(function () {
+        const employerSelect = document.getElementById('id_employer');
+        const employerHealthFields = {
+            insuranceType: document.getElementById('employer-insurance-type'),
+            hospitalName: document.getElementById('employer-hospital-name'),
+            hospitalLocation: document.getElementById('employer-hospital-location'),
+        };
+        function updateEmployerHealthInfo() {
+            const option = employerSelect.options[employerSelect.selectedIndex];
+            employerHealthFields.insuranceType.value = option.dataset.insuranceType || '';
+            employerHealthFields.hospitalName.value = option.dataset.hospitalName || '';
+            employerHealthFields.hospitalLocation.value = option.dataset.hospitalLocation || '';
+        }
+
         function formatEmployerResult(option) {
             if (!option.id) return option.text;
             const subtitle = $(option.element).data('subtitle') || '';
@@ -608,6 +640,8 @@
             templateSelection: (option) => option.text || option.id,
             escapeMarkup: (m) => m,
         });
+        $('#id_employer').on('change', updateEmployerHealthInfo);
+        updateEmployerHealthInfo();
     });
 </script>
 {% endblock %}

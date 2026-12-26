@@ -1,11 +1,13 @@
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 import json
+from datetime import datetime
 from core.models import LanguageModel, TextKeyModel, TranslationModel
 from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
 from utils.decorators import custom_login_required
 from decorators.role_decorator import role_permission_required
+from helpers.exports import export_to_excel
 from constants.message import CREATE, UPDATE, DELETE
 from django.core.paginator import Paginator
 
@@ -74,6 +76,43 @@ def text_key_list(request):
         "page_range": page_range,
     }
     return render(request, "dashboard/text_key_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_textkeymodel")
+def text_key_export_excel(request):
+    text_keys = TextKeyModel.objects.all().order_by("key")
+
+    missing_lang = request.GET.get("missing_lang")
+    if missing_lang:
+        language = LanguageModel.objects.get(code=missing_lang)
+
+        translated_key_ids = (
+            TranslationModel.objects.filter(language=language)
+            .exclude(translated_text__isnull=True)
+            .exclude(translated_text="")
+            .values_list("text_key_id", flat=True)
+        )
+
+        text_keys = text_keys.exclude(id__in=translated_key_ids)
+
+    search = request.GET.get("search", "")
+    if search:
+        text_keys = text_keys.filter(key__icontains=search)
+
+    columns = ["No", "Key", "Default Text"]
+
+    rows = [
+        [
+            idx,
+            text_key.key or "",
+            text_key.default_text or "",
+        ]
+        for idx, text_key in enumerate(text_keys, start=1)
+    ]
+
+    filename = f"text_key_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 @csrf_exempt

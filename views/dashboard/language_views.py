@@ -1,7 +1,9 @@
 from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
+from datetime import datetime
 from utils.decorators import custom_login_required
 from helpers.filters import filter_querysets
+from helpers.exports import export_to_excel, filter_queryset_for_export
 from decorators.role_decorator import role_permission_required
 from core.models import LanguageModel
 from constants.message import CREATE, UPDATE, DELETE
@@ -33,6 +35,39 @@ def language_list(request):
         **filters,
     }
     return render(request, "dashboard/language_list.html", context)
+
+
+# ========================
+# Language Export Excel
+# ========================
+@custom_login_required("dashboard_login")
+@role_permission_required("view_languagemodel")
+def language_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+
+    languages = filter_queryset_for_export(
+        LanguageModel.objects.all().order_by("created_at"),
+        search=search,
+        date=date,
+        date_range=date_range,
+        date_field="created_at",
+    )
+
+    columns = ["No", "Language", "Code"]
+
+    rows = [
+        [
+            idx,
+            language.name or "",
+            language.code or "",
+        ]
+        for idx, language in enumerate(languages, start=1)
+    ]
+
+    filename = f"language_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 # ========================

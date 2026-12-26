@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from uuid import UUID
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from core.models import EmployeeModel, EmployeeRequestModel, PushSubscriptionModel
 from decorators.role_decorator import role_permission_required
+from helpers.exports import export_to_excel, filter_queryset_for_export
 from utils.decorators import custom_login_required
 
 
@@ -156,3 +158,52 @@ def employee_request_list(request):
         "dashboard/employee_request_list.html",
         {"employee_requests": requests.order_by("-created_at")},
     )
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def employee_request_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+
+    requests = EmployeeRequestModel.objects.filter(
+        is_deleted=False, employee__is_deleted=False
+    ).select_related("employee", "employee__employer")
+
+    requests = filter_queryset_for_export(
+        requests,
+        search=search,
+        date=date,
+        date_range=date_range,
+        search_fields=["employee__full_name_en", "reason", "desired_job"],
+        date_field="created_at",
+    ).order_by("-created_at")
+
+    def fmt_datetime(value):
+        return value.strftime("%d %b %Y %H:%M") if value else ""
+
+    columns = [
+        "No", "Employee", "Employer", "Request Type", "Reason", "Desired Job",
+        "Status", "Staff Note", "Reviewed At", "Created At",
+    ]
+    rows = [
+        [
+            idx,
+            req.employee.full_name_en if req.employee else "",
+            req.employee.employer.name_en
+            if req.employee and req.employee.employer
+            else "",
+            req.get_request_type_display(),
+            req.reason or "",
+            req.desired_job or "",
+            req.get_status_display(),
+            req.staff_note or "",
+            fmt_datetime(req.reviewed_at),
+            fmt_datetime(req.created_at),
+        ]
+        for idx, req in enumerate(requests, start=1)
+    ]
+
+    filename = f"employee_request_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)

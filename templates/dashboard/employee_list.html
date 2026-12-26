@@ -197,7 +197,24 @@
                     </div>
 
                     <div class="mt-3 d-flex align-items-center gap-2 flex-wrap">
-                        <a href="{% url 'employee_export_excel' %}?{{ querystring }}" class="btn btn-outline-success btn-sm" hx-boost="false" hx-disable>
+                        <select class="form-select form-select-sm" id="employeeExportRangePreset" style="width: auto;">
+                            <option value="">All time</option>
+                            <option value="7">Last 1 week</option>
+                            <option value="30">Last 1 month</option>
+                            <option value="90">Last 3 months</option>
+                            <option value="365">Last 1 year</option>
+                            <option value="custom">Custom range…</option>
+                        </select>
+                        <input type="text" class="form-control form-control-sm flatpickr-range d-none" id="employeeExportCustomRange"
+                            placeholder="YYYY-MM-DD to YYYY-MM-DD" style="width: 210px;" autocomplete="off">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal"
+                            data-bs-target="#employeeExportColumnsModal">
+                            <i class="ti ti-columns me-1"></i>Columns
+                            <span class="badge bg-secondary" id="employeeExportColumnCount">All</span>
+                        </button>
+                        <a href="{% url 'employee_export_excel' %}?{{ querystring }}" id="employeeExportExcelBtn"
+                            data-export-url="{% url 'employee_export_excel' %}" data-export-query="{{ querystring }}"
+                            class="btn btn-outline-success btn-sm" hx-boost="false" hx-disable>
                             <i class="ti ti-file-spreadsheet me-1"></i>{% translate 'export' request.session.language %}
                         </a>
                         <div class="btn-group btn-group-sm" role="group">
@@ -322,7 +339,9 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">{% translate 'preview_data' request.session.language %}</h5>
-                <button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button>
+                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
             </div>
             <div class="modal-body" id="employeePreviewBody" style="max-height: 75vh; overflow-y: auto;">
                 <div class="text-center py-5">
@@ -340,7 +359,9 @@
                 {% csrf_token %}
                 <div class="modal-header">
                     <h5 class="modal-title">{% translate 'import_excel' request.session.language %}</h5>
-                    <button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button>
+                    <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
@@ -378,6 +399,41 @@
     </div>
 </div>
 
+<!-- Export columns chooser -->
+<div class="modal fade" id="employeeExportColumnsModal" tabindex="-1" aria-hidden="true" hx-boost="false">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Choose export columns</h5>
+                <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="employeeExportColsAll">Select all</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="employeeExportColsNone">Clear</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="employeeExportColsReset">Reset to default</button>
+                </div>
+                <div class="row">
+                    {% for key, label in export_columns %}
+                    <div class="col-md-4 col-6">
+                        <div class="form-check">
+                            <input class="form-check-input employee-export-col" type="checkbox" value="{{ key }}"
+                                id="exportCol_{{ key }}" checked>
+                            <label class="form-check-label" for="exportCol_{{ key }}">{{ label }}</label>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     function openEmployeePreview(employeeId) {
         const body = document.getElementById('employeePreviewBody');
@@ -391,6 +447,102 @@
             .then(html => { body.innerHTML = html; })
             .catch(() => { body.innerHTML = '<p class="text-danger text-center">Failed to load data.</p>'; });
     }
+
+    // Excel export — date range (created_at) + selectable columns
+    function initEmployeeExport() {
+        var exportBtn = document.getElementById('employeeExportExcelBtn');
+        if (!exportBtn) return;
+
+        var preset = document.getElementById('employeeExportRangePreset');
+        var custom = document.getElementById('employeeExportCustomRange');
+        var boxes = document.querySelectorAll('.employee-export-col');
+        var countBadge = document.getElementById('employeeExportColumnCount');
+        var STORAGE_KEY = 'employeeExportColumns';
+
+        var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+
+        // ---- Date range presets ----
+        var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        var fmt = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+
+        var syncRange = function () {
+            if (!preset || !custom) return;
+            var value = preset.value;
+            if (value === 'custom') {
+                custom.classList.remove('d-none');
+                return;
+            }
+            custom.classList.add('d-none');
+            if (!value) {
+                custom.value = '';
+                return;
+            }
+            var days = parseInt(value, 10);
+            var end = new Date();
+            var start = new Date();
+            start.setDate(start.getDate() - (days - 1));
+            custom.value = fmt(start) + ' to ' + fmt(end);
+        };
+        if (preset) preset.addEventListener('change', syncRange);
+
+        // ---- Column chooser ----
+        var selectedColumns = function () {
+            var out = [];
+            each(boxes, function (b) { if (b.checked) out.push(b.value); });
+            return out;
+        };
+        var updateBadge = function () {
+            if (!countBadge) return;
+            var n = selectedColumns().length;
+            countBadge.textContent = n === boxes.length ? 'All' : n + ' / ' + boxes.length;
+        };
+        var saveColumns = function () {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(selectedColumns())); } catch (e) {}
+            updateBadge();
+        };
+
+        if (boxes.length) {
+            try {
+                var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (Array.isArray(saved)) {
+                    each(boxes, function (b) { b.checked = saved.indexOf(b.value) !== -1; });
+                }
+            } catch (e) {}
+            each(boxes, function (b) { b.addEventListener('change', saveColumns); });
+            updateBadge();
+        }
+        var bindToggle = function (id, checked) {
+            var el = document.getElementById(id);
+            if (el) el.addEventListener('click', function () {
+                each(boxes, function (b) { b.checked = checked; });
+                saveColumns();
+            });
+        };
+        bindToggle('employeeExportColsAll', true);
+        bindToggle('employeeExportColsNone', false);
+        bindToggle('employeeExportColsReset', true);
+
+        // ---- Build export URL just before navigating ----
+        exportBtn.addEventListener('click', function (e) {
+            var columns = selectedColumns();
+            if (boxes.length && !columns.length) {
+                e.preventDefault();
+                alert('Select at least one column to export.');
+                return;
+            }
+            var base = exportBtn.dataset.exportUrl;
+            var params = new URLSearchParams(exportBtn.dataset.exportQuery || '');
+            params.delete('date_range');
+            params.delete('columns');
+            if (custom && custom.value) params.set('date_range', custom.value);
+            if (boxes.length && columns.length < boxes.length) {
+                columns.forEach(function (key) { params.append('columns', key); });
+            }
+            var qs = params.toString();
+            exportBtn.href = qs ? base + '?' + qs : base;
+        });
+    }
+    initEmployeeExport();
 </script>
 
 {% include 'dashboard/components/bulk_action_bar.html' with model_name='employeemodel' total_count=total_count %}

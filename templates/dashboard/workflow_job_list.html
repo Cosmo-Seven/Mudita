@@ -1,5 +1,6 @@
 {% extends 'dashboard/layouts/base.html' %}
 {% load translate %}
+{% load static %}
 {% block title %}{% translate 'workflow_jobs' request.session.language %}{% endblock %}
 {% block body %}
 <div class="page-wrapper">
@@ -21,6 +22,11 @@
         </button>
         {% endif %}
       </div>
+      <ul class="table-top-head">
+        <li>
+          <a data-bs-toggle="tooltip" href="{% url 'workflow_job_export_excel' %}?{{ request.GET.urlencode }}" data-bs-placement="top" title="Excel" hx-boost="false" hx-disable><img src="{% static 'dashboard/images/excel.svg' %}" alt="img"></a>
+        </li>
+      </ul>
     </div>
 
     {% include "dashboard/components/workflow_calendar.html" %}
@@ -58,7 +64,9 @@
         <div class="modal-content">
           <div class="modal-header">
             <h5 class="modal-title">{% translate 'preview_data' request.session.language %}</h5>
-            <button type="button" class="close" data-bs-dismiss="modal"><span>&times;</span></button>
+            <button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">×</span>
+            </button>
           </div>
           <div class="modal-body" id="employeePreviewBody" style="max-height: 75vh; overflow-y: auto;">
             <div class="text-center py-5">

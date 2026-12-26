@@ -25,8 +25,9 @@
             <div class="entity-form-nav" hx-boost="false">
                 <a href="#section-name">1. {% translate 'employer_name_en' request.session.language %}</a>
                 <a href="#section-business">2. {% translate 'select_business_type' request.session.language %}</a>
-                <a href="#section-access">3. {% translate 'system_access_and_outsource' request.session.language %}</a>
-                <a href="#section-documents">4. {% translate 'employers_attached_documents' request.session.language %}</a>
+                <a href="#section-health">3. {% translate 'health_insurance_information' request.session.language %}</a>
+                <a href="#section-access">4. {% translate 'system_access_and_outsource' request.session.language %}</a>
+                <a href="#section-documents">5. {% translate 'employers_attached_documents' request.session.language %}</a>
             </div>
 
             <div class="card mb-3 entity-form-card" id="section-name">
@@ -129,17 +130,38 @@
                             <label class="form-label">{% translate 'telephone_number' request.session.language %}</label>
                             <input type="tel" name="phone" value="{{ employer.phone|default:'' }}" class="form-control">
                         </div>
-                        <div class="col-lg-6">
-                            <label class="form-label">{% translate 'social_security_hospital' request.session.language %}</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Health Insurance -->
+            <div class="card mb-3 entity-form-card" id="section-health">
+                <div class="card-header">
+                    <span class="entity-form-badge">3</span>
+                    <h5 class="mb-0">{% translate 'health_insurance_information' request.session.language %}</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-lg-4">
+                            <label class="form-label">{% translate 'types_of_insurance' request.session.language %}</label>
+                            <input type="text" name="insurance_type" value="{{ employer.insurance_type|default:'' }}" class="form-control">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label">{% translate 'hospital_name' request.session.language %}</label>
                             <input type="text" name="social_security_hospital" value="{{ employer.social_security_hospital|default:'' }}" class="form-control">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label">{% translate 'hospital_location' request.session.language %}</label>
+                            <input type="text" name="hospital_location" value="{{ employer.hospital_location|default:'' }}" class="form-control">
                         </div>
                     </div>
                 </div>
             </div>
 
+            <!-- 4. System Access and Outsource -->
             <div class="card mb-3 entity-form-card" id="section-access">
                 <div class="card-header">
-                    <span class="entity-form-badge">3</span>
+                    <span class="entity-form-badge">4</span>
                     <h5 class="mb-0">{% translate 'system_access_and_outsource' request.session.language %}</h5>
                 </div>
                 <div class="card-body">
@@ -209,7 +231,7 @@
 
             <div class="card mb-3 entity-form-card" id="section-documents">
                 <div class="card-header">
-                    <span class="entity-form-badge">4</span>
+                    <span class="entity-form-badge">5</span>
                     <h5 class="mb-0">{% translate 'employers_attached_documents' request.session.language %}</h5>
                 </div>
                 <div class="card-body">
@@ -223,7 +245,7 @@
                             {% endwith %}
                         </div>
                         <div class="col-lg-4">
-                            <label class="form-label text-danger">{% translate 'expiration_date' request.session.language %}</label>
+                            <label class="form-label">{% translate 'expiration_date' request.session.language %}</label>
                             <input type="date" name="company_registration_certificate_expiry_date"
                                 value="{{ document_map.company_registration_certificate.expiry_date|date:'Y-m-d' }}" class="form-control">
                         </div>

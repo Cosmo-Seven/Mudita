@@ -3,7 +3,9 @@
     <h5 class="modal-title text-white">
         <i class="ti ti-calendar-plus me-2"></i>{% translate 'add_appointment' request.session.language %}
     </h5>
-    <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
+    <button type="button" class="close text-white" data-bs-dismiss="modal" aria-label="Close">
+        <span aria-hidden="true">×</span>
+    </button>
 </div>
 
 {% if saved %}

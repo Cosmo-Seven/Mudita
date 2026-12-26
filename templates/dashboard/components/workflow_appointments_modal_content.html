@@ -5,7 +5,9 @@
         <i class="ti ti-calendar-event me-2"></i>
         {% translate 'appointments_for' request.session.language %} {{ day|date:"j M Y" }}
     </h5>
-    <button type="button" class="close text-white" data-bs-dismiss="modal"><span>&times;</span></button>
+    <button type="button" class="close text-white" data-bs-dismiss="modal" aria-label="Close">
+        <span aria-hidden="true">×</span>
+    </button>
 </div>
 
 <div class="modal-body">

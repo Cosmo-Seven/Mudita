@@ -158,11 +158,11 @@ PWA_APP_DIR = "ltr"
 PWA_APP_LANG = "en-US"
 PWA_APP_ICONS = [
     {
-        "src": "/static/dashboard/images/logo.jpg",
+        "src": "/static/dashboard/images/logo.png",
         "sizes": "192x192",
     },
     {
-        "src": "/static/dashboard/images/logo.jpg",
+        "src": "/static/dashboard/images/logo.png",
         "sizes": "512x512",
     },
 ]

@@ -1,5 +1,6 @@
 {% extends 'dashboard/layouts/base.html' %}
 {% load translate %}
+{% load static %}
 {% block title %}Account deletion requests{% endblock %}
 {% block body %}
 <div class="page-wrapper">
@@ -9,6 +10,11 @@
                 <h4 class="fw-bold">Account deletion requests</h4>
                 <h6>Verify each request before processing account or data deletion.</h6>
             </div>
+            <ul class="table-top-head">
+                <li>
+                    <a data-bs-toggle="tooltip" href="{% url 'account_deletion_export_excel' %}?{{ request.GET.urlencode }}" data-bs-placement="top" title="Excel" hx-boost="false" hx-disable><img src="{% static 'dashboard/images/excel.svg' %}" alt="img"></a>
+                </li>
+            </ul>
         </div>
         <div class="alert alert-warning">
             Mark a request as completed only after verifying the requester and completing the deletion manually.

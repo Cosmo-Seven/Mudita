@@ -1,4 +1,5 @@
 from urllib.parse import urlencode
+from datetime import datetime
 
 from django.apps import apps
 from django.contrib import messages
@@ -9,6 +10,7 @@ from django.utils import timezone
 
 from constants.message import DELETE
 from decorators.role_decorator import role_permission_required
+from helpers.exports import export_to_excel, filter_queryset_for_export
 from models.base_models import BaseModel
 from utils.decorators import custom_login_required
 
@@ -134,6 +136,60 @@ def trash_list(request):
         "total_count": len(items),
     }
     return render(request, "dashboard/trash_list.html", context)
+
+
+# ========================
+# Trash Export Excel
+# ========================
+@custom_login_required("dashboard_login")
+@role_permission_required("view_trashmodel")
+def trash_export_excel(request):
+    search = request.GET.get("search", "").strip()
+    model_filter = request.GET.get("model", "").strip()
+
+    items = []
+    for model in get_soft_delete_models():
+        model_name = model._meta.model_name
+        if model_filter and model_name != model_filter:
+            continue
+        for obj in model.objects.filter(is_deleted=True):
+            label = _object_label(obj)
+            if search and search.lower() not in label.lower():
+                continue
+            items.append(
+                {
+                    "model_label": model._meta.verbose_name.title(),
+                    "label": label,
+                    "deleted_at": obj.deleted_at,
+                    "deleted_by": obj.deleted_by,
+                }
+            )
+
+    items.sort(
+        key=lambda item: (
+            item["deleted_at"] is not None,
+            item["deleted_at"] or timezone.now(),
+        ),
+        reverse=True,
+    )
+
+    def fmt_datetime(value):
+        return value.strftime("%d %b %Y %H:%M") if value else ""
+
+    columns = ["No", "Module", "Item", "Deleted By", "Deleted At"]
+    rows = [
+        [
+            idx,
+            item["model_label"],
+            item["label"],
+            item["deleted_by"].username if item["deleted_by"] else "",
+            fmt_datetime(item["deleted_at"]),
+        ]
+        for idx, item in enumerate(items, start=1)
+    ]
+
+    filename = f"trash_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 # ========================

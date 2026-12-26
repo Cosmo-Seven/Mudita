@@ -136,8 +136,7 @@ def _save_employee_profile(request, employee):
         "visa_issue_place", "visa_stamp_date", "visa_number", "job_position",
         "job_description", "ra_number", "pakan_expiry_date",
         "application_number", "worker_employer_code", "bank_name",
-        "bank_account_number", "worker_reference_number", "insurance_type",
-        "diagnosed_hospital",
+        "bank_account_number", "worker_reference_number",
     )
     nullable_fields = {
         "height_cm", "weight_kg", "date_of_birth", "passport_issue_date",
@@ -332,7 +331,7 @@ def employee_list(request):
         )
 
     if insurance_type:
-        employees = employees.filter(employee_details__insurance_type=insurance_type)
+        employees = employees.filter(employer__insurance_type=insurance_type)
 
     if pink_card == "yes":
         employees = (
@@ -460,9 +459,9 @@ def employee_list(request):
             300,
         ),
         "insurance_types": cache.get_or_set(
-            "filter_opts:insurance_types",
+            "filter_opts:employer_insurance_types",
             lambda: list(
-                EmployeeProfileModel.objects.exclude(insurance_type="")
+                EmployerModel.objects.exclude(insurance_type="")
                 .values_list("insurance_type", flat=True)
                 .distinct()
             ),
@@ -476,6 +475,7 @@ def employee_list(request):
             for parameter in expiry_date_filters
         },
         "querystring": request.GET.urlencode(),
+        "export_columns": [(key, label) for key, label, _ in EMPLOYEE_EXPORT_COLUMNS],
         "workflow_types": all_workflow_types,
         "employee_workflow_map": employee_workflow_map,
     }
@@ -574,6 +574,67 @@ def resignation_list(request):
     return render(request, "dashboard/resignation_list.html", context)
 
 
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def resignation_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+
+    resignations = EmployeeRequestModel.objects.filter(
+        is_deleted=False,
+        request_type="resignation",
+        employee__is_deleted=False,
+    ).select_related("employee", "employee__employer")
+
+    status = request.GET.get("status", "")
+    if status in dict(EmployeeRequestModel.STATUS_CHOICES):
+        resignations = resignations.filter(status=status)
+
+    resignations = filter_queryset_for_export(
+        resignations,
+        search=search,
+        date=date,
+        date_range=date_range,
+        date_field="created_at",
+        search_fields=[
+            "employee__full_name_en",
+            "employee__employee_number",
+            "employee__passport_number",
+        ],
+    ).order_by("-created_at")
+
+    def fmt_dt(value):
+        return value.strftime("%d %b %Y %H:%M") if value else ""
+
+    columns = [
+        "No", "Employee", "Employer", "Job Position", "Reason",
+        "Staff Note", "Status", "Submitted At", "Reviewed At",
+    ]
+
+    rows = [
+        [
+            idx,
+            (
+                f"{item.employee.profile.prefix_en or ''} {item.employee.full_name_en}".strip()
+                if item.employee.profile
+                else item.employee.full_name_en
+            ),
+            item.employee.employer.name_en if item.employee.employer else "",
+            item.employee.profile.job_position if item.employee.profile else "",
+            item.reason or "",
+            item.staff_note or "",
+            item.get_status_display(),
+            fmt_dt(item.created_at),
+            fmt_dt(item.reviewed_at),
+        ]
+        for idx, item in enumerate(resignations, start=1)
+    ]
+
+    filename = f"resignation_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
+
+
 # ========================
 # Terminated Employees
 # ========================
@@ -644,6 +705,80 @@ def termination_list(request):
         "employers": EmployerModel.objects.filter(is_deleted=False).order_by("name_en"),
     }
     return render(request, "dashboard/termination_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def termination_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+    employer_id = request.GET.get("employer", "")
+    if employer_id:
+        try:
+            employer_id = UUID(employer_id)
+        except ValueError:
+            employer_id = ""
+
+    employees = filter_queryset_for_export(
+        EmployeeModel.objects.filter(is_deleted=False, status="terminated")
+        .select_related("employer", "employee_details", "employee_details__nationality")
+        .prefetch_related(
+            Prefetch(
+                "requests",
+                queryset=EmployeeRequestModel.objects.filter(
+                    request_type="resignation", status="approved"
+                ).order_by("-reviewed_at"),
+                to_attr="approved_resignations",
+            )
+        ),
+        search=search,
+        date=date,
+        date_range=date_range,
+        date_field="created_at",
+        search_fields=[
+            "full_name_en",
+            "employee_details__name_th",
+            "passport_number",
+            "employer__name_en",
+        ],
+    )
+
+    if employer_id:
+        employees = employees.filter(employer_id=employer_id)
+
+    employees = employees.order_by("-updated_at")
+
+    def fmt_date(value):
+        return value.strftime("%d %b %Y") if value else ""
+
+    columns = [
+        "No", "Employee", "Employee No", "Employer", "Passport No.",
+        "Job Position", "Termination Date", "Status",
+    ]
+
+    rows = [
+        [
+            idx,
+            (
+                f"{e.profile.prefix_en or ''} {e.full_name_en}".strip()
+                if e.profile
+                else e.full_name_en
+            ),
+            e.employee_number or "",
+            e.employer.name_en if e.employer else "",
+            e.passport_number or "",
+            e.profile.job_position if e.profile else "",
+            fmt_date(e.approved_resignations[0].reviewed_at)
+            if e.approved_resignations and e.approved_resignations[0].reviewed_at
+            else "",
+            e.get_status_display(),
+        ]
+        for idx, e in enumerate(employees, start=1)
+    ]
+
+    filename = f"termination_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 # ========================
@@ -731,6 +866,100 @@ def pakan_list(request):
         "querystring": request.GET.urlencode(),
     }
     return render(request, "dashboard/pakan_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def pakan_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+    pakan_status = request.GET.get("pakan_status", "")
+    employer_id = request.GET.get("employer", "")
+    if employer_id:
+        try:
+            employer_id = UUID(employer_id)
+        except ValueError:
+            employer_id = ""
+
+    employees = filter_queryset_for_export(
+        EmployeeModel.objects.filter(is_deleted=False).select_related(
+            "employer", "employee_details", "employee_details__nationality"
+        ),
+        search=search,
+        date=date,
+        date_range=date_range,
+        date_field="created_at",
+        search_fields=[
+            "full_name_en",
+            "employee_details__name_th",
+            "employee_number",
+            "pakan_number",
+            "passport_number",
+            "employer__name_en",
+        ],
+    )
+
+    if employer_id:
+        employees = employees.filter(employer_id=employer_id)
+
+    today = datetime.now().date()
+    if pakan_status == "expired":
+        employees = employees.filter(employee_details__pakan_expiry_date__lt=today)
+    elif pakan_status == "expiring_soon":
+        employees = employees.filter(
+            employee_details__pakan_expiry_date__gte=today,
+            employee_details__pakan_expiry_date__lte=today + timedelta(days=90),
+        )
+    elif pakan_status == "valid":
+        employees = employees.filter(
+            employee_details__pakan_expiry_date__gt=today + timedelta(days=90)
+        )
+    elif pakan_status == "none":
+        employees = employees.filter(
+            models.Q(employee_details__pakan_expiry_date__isnull=True)
+            | models.Q(pakan_number__isnull=True)
+            | models.Q(pakan_number="")
+        )
+
+    employees = employees.order_by("-created_at")
+
+    def fmt_date(value):
+        return value.strftime("%d %b %Y") if value else ""
+
+    def pakan_label(employee):
+        if not employee.pakan_number:
+            return "Missing"
+        return {
+            "expired": "Expired",
+            "expiring_soon": "Expiring soon",
+            "valid": "Valid",
+        }.get(employee.pakan_status, "-")
+
+    columns = [
+        "No", "Employee", "Employee No", "Employer", "Pakan No.",
+        "Pakan Expiry Date", "Status",
+    ]
+
+    rows = [
+        [
+            idx,
+            (
+                f"{e.profile.prefix_en or ''} {e.full_name_en}".strip()
+                if e.profile
+                else e.full_name_en
+            ),
+            e.employee_number or "",
+            e.employer.name_en if e.employer else "",
+            e.pakan_number or "",
+            fmt_date(e.profile.pakan_expiry_date) if e.profile else "",
+            pakan_label(e),
+        ]
+        for idx, e in enumerate(employees, start=1)
+    ]
+
+    filename = f"pakan_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 @custom_login_required("dashboard_login")
@@ -826,6 +1055,97 @@ def red_passport_list(request):
         "querystring": request.GET.urlencode(),
     }
     return render(request, "dashboard/red_passport_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def red_passport_export_excel(request):
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+    rp_status = request.GET.get("rp_status", "")
+    employer_id = request.GET.get("employer", "")
+    if employer_id:
+        try:
+            employer_id = UUID(employer_id)
+        except ValueError:
+            employer_id = ""
+
+    employees = filter_queryset_for_export(
+        EmployeeModel.objects.filter(is_deleted=False).select_related(
+            "employer", "employee_details", "employee_details__nationality"
+        ),
+        search=search,
+        date=date,
+        date_range=date_range,
+        date_field="created_at",
+        search_fields=[
+            "full_name_en",
+            "employee_details__name_th",
+            "employee_number",
+            "new_passport_number",
+            "passport_number",
+            "employer__name_en",
+        ],
+    )
+
+    if employer_id:
+        employees = employees.filter(employer_id=employer_id)
+
+    today = datetime.now().date()
+    if rp_status == "expired":
+        employees = employees.filter(new_passport_expiry_date__lt=today)
+    elif rp_status == "expiring_soon":
+        employees = employees.filter(
+            new_passport_expiry_date__gte=today,
+            new_passport_expiry_date__lte=today + timedelta(days=90),
+        )
+    elif rp_status == "valid":
+        employees = employees.filter(new_passport_expiry_date__gt=today + timedelta(days=90))
+    elif rp_status == "none":
+        employees = employees.filter(
+            models.Q(new_passport_number__isnull=True) | models.Q(new_passport_number="")
+        )
+
+    employees = employees.order_by("-created_at")
+
+    def fmt_date(value):
+        return value.strftime("%d %b %Y") if value else ""
+
+    def rp_label(employee):
+        if not employee.new_passport_number:
+            return "Missing"
+        return {
+            "expired": "Expired",
+            "expiring_soon": "Expiring soon",
+            "valid": "Valid",
+        }.get(employee.new_passport_status, "-")
+
+    columns = [
+        "No", "Employee", "Employee No", "Employer", "Old Passport Expiry",
+        "New Passport No.", "New Passport Expiry", "Status",
+    ]
+
+    rows = [
+        [
+            idx,
+            (
+                f"{e.profile.prefix_en or ''} {e.full_name_en}".strip()
+                if e.profile
+                else e.full_name_en
+            ),
+            e.employee_number or "",
+            e.employer.name_en if e.employer else "",
+            fmt_date(e.passport_expiry_date),
+            e.new_passport_number or "",
+            fmt_date(e.new_passport_expiry_date),
+            rp_label(e),
+        ]
+        for idx, e in enumerate(employees, start=1)
+    ]
+
+    filename = f"red_passport_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 @custom_login_required("dashboard_login")
@@ -933,6 +1253,82 @@ def mou_list(request):
         "querystring": request.GET.urlencode(),
     }
     return render(request, "dashboard/mou_list.html", context)
+
+
+@custom_login_required("dashboard_login")
+@role_permission_required("view_employeemodel")
+def mou_export_excel(request):
+    mou_type = _mou_workflow_type()
+
+    search = request.GET.get("search", "")
+    date = request.GET.get("date", "")
+    date_range = request.GET.get("date_range", "")
+    mou_status = request.GET.get("mou_status", "none")
+    employer_id = request.GET.get("employer", "")
+    if employer_id:
+        try:
+            employer_id = UUID(employer_id)
+        except ValueError:
+            employer_id = ""
+
+    employees = filter_queryset_for_export(
+        EmployeeModel.objects.filter(is_deleted=False).select_related(
+            "employer", "employee_details", "employee_details__nationality"
+        ),
+        search=search,
+        date=date,
+        date_range=date_range,
+        date_field="created_at",
+        search_fields=[
+            "full_name_en",
+            "employee_details__name_th",
+            "employee_number",
+            "passport_number",
+            "employer__name_en",
+        ],
+    )
+
+    if employer_id:
+        employees = employees.filter(employer_id=employer_id)
+
+    if mou_type:
+        mou_workflows = EmployeeWorkflowModel.objects.filter(
+            employee=models.OuterRef("pk"),
+            workflow_type=mou_type,
+            is_deleted=False,
+        )
+        employees = employees.annotate(has_mou=models.Exists(mou_workflows))
+    else:
+        employees = employees.annotate(
+            has_mou=models.Value(False, output_field=models.BooleanField())
+        )
+
+    if mou_status == "has":
+        employees = employees.filter(has_mou=True)
+    elif mou_status == "none":
+        employees = employees.filter(has_mou=False)
+
+    employees = employees.order_by("-created_at")
+
+    columns = ["No", "Employee", "Employee No", "Employer", "Status"]
+
+    rows = [
+        [
+            idx,
+            (
+                f"{e.profile.prefix_en or ''} {e.full_name_en}".strip()
+                if e.profile
+                else e.full_name_en
+            ),
+            e.employee_number or "",
+            e.employer.name_en if e.employer else "",
+            "MOU exists" if e.has_mou else "MOU missing",
+        ]
+        for idx, e in enumerate(employees, start=1)
+    ]
+
+    filename = f"mou_{datetime.now().strftime('%b-%d-%Y')}.xlsx"
+    return export_to_excel(filename, columns, rows)
 
 
 @custom_login_required("dashboard_login")
@@ -1193,6 +1589,71 @@ def employee_export_pdf(request):
     )
 
 
+def _employee_export_date(value):
+    return value.strftime("%d %b %Y") if value else ""
+
+
+# Employee Excel export အတွက် selectable columns — (key, header, extractor(e, idx))
+EMPLOYEE_EXPORT_COLUMNS = [
+    ("no", "No", lambda e, i: i),
+    ("employee_number", "Employee No", lambda e, i: e.employee_number or ""),
+    ("prefix", "Prefix", lambda e, i: e.profile.prefix_en or ""),
+    ("name_en", "Name (EN)", lambda e, i: e.full_name_en or ""),
+    ("name_suffix", "Name Suffix", lambda e, i: e.profile.name_suffix_en or ""),
+    ("name_th", "Name (TH)", lambda e, i: f"{e.profile.title_th or ''} {e.profile.name_th or ''}".strip()),
+    ("gender", "Gender", lambda e, i: e.profile.get_gender_display() or ""),
+    ("date_of_birth", "Date of Birth", lambda e, i: _employee_export_date(e.profile.date_of_birth)),
+    ("age", "Age", lambda e, i: e.age if e.age is not None else ""),
+    ("height_cm", "Height (cm)", lambda e, i: float(e.profile.height_cm) if e.profile.height_cm is not None else ""),
+    ("weight_kg", "Weight (kg)", lambda e, i: float(e.profile.weight_kg) if e.profile.weight_kg is not None else ""),
+    ("father_name", "Father Name", lambda e, i: e.profile.father_name or ""),
+    ("mother_name", "Mother Name", lambda e, i: e.profile.mother_name or ""),
+    ("nationality", "Nationality", lambda e, i: e.profile.nationality.name if e.profile.nationality else ""),
+    ("phone", "Phone", lambda e, i: e.profile.phone or ""),
+    ("employer", "Employer", lambda e, i: e.employer.name_en if e.employer else ""),
+    ("group", "Group", lambda e, i: e.team.group.name if e.team else ""),
+    ("team", "Team", lambda e, i: e.team.name if e.team else ""),
+    ("job_position", "Job Position", lambda e, i: e.profile.job_position or ""),
+    ("job_description", "Job Description", lambda e, i: e.profile.job_description or ""),
+    ("work_department", "Work Department", lambda e, i: e.work_department or ""),
+    ("start_date", "Start Date", lambda e, i: _employee_export_date(e.start_date)),
+    ("passport_number", "Passport No.", lambda e, i: e.passport_number or ""),
+    ("new_passport_number", "New Passport No.", lambda e, i: e.new_passport_number or ""),
+    ("passport_issue_place", "Passport Issue Place", lambda e, i: e.profile.passport_issue_place or ""),
+    ("passport_issue_date", "Passport Issue Date", lambda e, i: _employee_export_date(e.profile.passport_issue_date)),
+    ("passport_expiry_date", "Passport Expiry Date", lambda e, i: _employee_export_date(e.passport_expiry_date)),
+    ("new_passport_expiry_date", "New Passport Expiry Date", lambda e, i: _employee_export_date(e.new_passport_expiry_date)),
+    ("pink_card", "Pink Card", lambda e, i: e.pink_card_number or ""),
+    ("visa_type", "Visa Type", lambda e, i: e.profile.visa_type or ""),
+    ("visa_number", "Visa No.", lambda e, i: e.profile.visa_number or ""),
+    ("visa_issue_place", "Visa Issue Place", lambda e, i: e.profile.visa_issue_place or ""),
+    ("visa_issue_date", "Visa Issue Date", lambda e, i: _employee_export_date(e.visa_issue_date)),
+    ("visa_expiry_date", "Visa Expiry Date", lambda e, i: _employee_export_date(e.visa_expiry_date)),
+    ("visa_stamp_date", "Visa Stamp Date", lambda e, i: _employee_export_date(e.profile.visa_stamp_date)),
+    ("work_permit_number", "Work Permit No.", lambda e, i: e.work_permit_number or ""),
+    ("work_permit_type", "Work Permit Type", lambda e, i: e.work_permit_type or ""),
+    ("work_permit_issue_date", "Work Permit Issue Date", lambda e, i: _employee_export_date(e.work_permit_issue_date)),
+    ("work_permit_expiry_date", "Work Permit Expiry Date", lambda e, i: _employee_export_date(e.work_permit_expiry_date)),
+    ("report_90day_date", "90-Day Report Date", lambda e, i: _employee_export_date(e.report_90day_date)),
+    ("report_90day_start_date", "90-Day Start Date", lambda e, i: _employee_export_date(e.report_90day_start_date)),
+    ("ra_number", "RA No.", lambda e, i: e.profile.ra_number or ""),
+    ("pakan_number", "Pakan No.", lambda e, i: e.pakan_number or ""),
+    ("application_number", "Application No.", lambda e, i: e.profile.application_number or ""),
+    ("identification_number", "Identification No.", lambda e, i: e.identification_number or ""),
+    ("tax_id_number", "Tax ID No.", lambda e, i: e.tax_id_number or ""),
+    ("worker_employer_code", "Worker Employer Code", lambda e, i: e.profile.worker_employer_code or ""),
+    ("worker_reference_number", "Worker Reference No.", lambda e, i: e.profile.worker_reference_number or ""),
+    ("bank_name", "Bank Name", lambda e, i: e.profile.bank_name or ""),
+    ("bank_account_number", "Bank Account No.", lambda e, i: e.profile.bank_account_number or ""),
+    ("insurance_type", "Insurance Type", lambda e, i: e.employer.insurance_type if e.employer else ""),
+    ("hospital_name", "Hospital Name", lambda e, i: e.employer.social_security_hospital if e.employer else ""),
+    ("hospital_location", "Hospital Location", lambda e, i: e.employer.hospital_location if e.employer else ""),
+    ("login_email", "Login Email", lambda e, i: e.login_email or ""),
+    ("internal_note", "Internal Note", lambda e, i: e.internal_note or ""),
+    ("status", "Status", lambda e, i: e.get_status_display() or ""),
+]
+
+
 @custom_login_required("dashboard_login")
 @role_permission_required("view_employeemodel")
 def employee_export_excel(request):
@@ -1211,83 +1672,15 @@ def employee_export_excel(request):
         date_field="created_at",
     )
 
-    def fmt_date(value):
-        return value.strftime("%d %b %Y") if value else ""
+    selected_keys = request.GET.getlist("columns")
+    if selected_keys:
+        selected = [col for col in EMPLOYEE_EXPORT_COLUMNS if col[0] in selected_keys]
+    else:
+        selected = EMPLOYEE_EXPORT_COLUMNS
 
-    columns = [
-        "No", "Employee No", "Prefix", "Name (EN)", "Name Suffix", "Name (TH)",
-        "Gender", "Date of Birth", "Age", "Height (cm)", "Weight (kg)",
-        "Father Name", "Mother Name", "Nationality", "Phone", "Employer",
-        "Group", "Team", "Job Position", "Job Description", "Work Department",
-        "Start Date", "Passport No.", "New Passport No.", "Passport Issue Place",
-        "Passport Issue Date", "Passport Expiry Date", "New Passport Expiry Date",
-        "Pink Card", "Visa Type", "Visa No.", "Visa Issue Place", "Visa Issue Date",
-        "Visa Expiry Date", "Visa Stamp Date", "Work Permit No.", "Work Permit Type",
-        "Work Permit Issue Date", "Work Permit Expiry Date", "90-Day Report Date",
-        "90-Day Start Date", "RA No.", "Pakan No.", "Application No.",
-        "Identification No.", "Tax ID No.", "Worker Employer Code",
-        "Worker Reference No.", "Bank Name", "Bank Account No.", "Insurance Type",
-        "Diagnosed Hospital", "Login Email", "Internal Note", "Status",
-    ]
-
+    columns = [col[1] for col in selected]
     rows = [
-        [
-            idx,
-            e.employee_number or "",
-            e.profile.prefix_en or "",
-            e.full_name_en or "",
-            e.profile.name_suffix_en or "",
-            f"{e.profile.title_th or ''} {e.profile.name_th or ''}".strip(),
-            e.profile.get_gender_display() or "",
-            fmt_date(e.profile.date_of_birth),
-            e.age if e.age is not None else "",
-            float(e.profile.height_cm) if e.profile.height_cm is not None else "",
-            float(e.profile.weight_kg) if e.profile.weight_kg is not None else "",
-            e.profile.father_name or "",
-            e.profile.mother_name or "",
-            e.profile.nationality.name if e.profile.nationality else "",
-            e.profile.phone or "",
-            e.employer.name_en if e.employer else "",
-            e.team.group.name if e.team else "",
-            e.team.name if e.team else "",
-            e.profile.job_position or "",
-            e.profile.job_description or "",
-            e.work_department or "",
-            fmt_date(e.start_date),
-            e.passport_number or "",
-            e.new_passport_number or "",
-            e.profile.passport_issue_place or "",
-            fmt_date(e.profile.passport_issue_date),
-            fmt_date(e.passport_expiry_date),
-            fmt_date(e.new_passport_expiry_date),
-            e.pink_card_number or "",
-            e.profile.visa_type or "",
-            e.profile.visa_number or "",
-            e.profile.visa_issue_place or "",
-            fmt_date(e.visa_issue_date),
-            fmt_date(e.visa_expiry_date),
-            fmt_date(e.profile.visa_stamp_date),
-            e.work_permit_number or "",
-            e.work_permit_type or "",
-            fmt_date(e.work_permit_issue_date),
-            fmt_date(e.work_permit_expiry_date),
-            fmt_date(e.report_90day_date),
-            fmt_date(e.report_90day_start_date),
-            e.profile.ra_number or "",
-            e.pakan_number or "",
-            e.profile.application_number or "",
-            e.identification_number or "",
-            e.tax_id_number or "",
-            e.profile.worker_employer_code or "",
-            e.profile.worker_reference_number or "",
-            e.profile.bank_name or "",
-            e.profile.bank_account_number or "",
-            e.profile.insurance_type or "",
-            e.profile.diagnosed_hospital or "",
-            e.login_email or "",
-            e.internal_note or "",
-            e.get_status_display() or "",
-        ]
+        [extractor(e, idx) for _, _, extractor in selected]
         for idx, e in enumerate(employees, start=1)
     ]
 
